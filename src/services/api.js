@@ -153,6 +153,7 @@ export const chatAPI = {
 
 // Documents API
 export const documentsAPI = {
+  // Upload a document
   upload: async (file, onProgress) => {
     const formData = new FormData();
     formData.append('file', file);
@@ -171,6 +172,23 @@ export const documentsAPI = {
       },
     });
     return response.data;
+  },
+
+  // Get all user documents
+  getDocuments: async () => {
+    const response = await api.get('/documents');
+    return response.data;
+  },
+
+  // Get a specific document by ID
+  getDocumentById: async (documentId) => {
+    const response = await api.get(`/documents/${documentId}`);
+    return response.data;
+  },
+
+  // Delete a document by ID
+  deleteDocument: async (documentId) => {
+    await api.delete(`/documents/${documentId}`);
   },
 };
 

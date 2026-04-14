@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { 
   FileText, 
   Upload, 
@@ -9,17 +9,50 @@ import {
   FolderOpen,
   Trash2,
   ChevronRight,
-  Book
+  Book,
+  Clock
 } from 'lucide-react';
 import { documentsAPI } from '../services/api';
 
 const KnowledgeBase = ({ isOpen, onClose }) => {
   const [documents, setDocuments] = useState([]);
+  const [isLoading, setIsLoading] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadError, setUploadError] = useState('');
   const [dragOver, setDragOver] = useState(false);
+  const [deletingIds, setDeletingIds] = useState(new Set());
+  const [processingMessage, setProcessingMessage] = useState('');
+  const [showSpinner, setShowSpinner] = useState(true);
   const fileInputRef = useRef(null);
+  const timerRef = useRef(null);
+  const spinnerTimeoutRef = useRef(null);
+
+  // Load documents when panel opens
+  useEffect(() => {
+    if (isOpen) {
+      loadDocuments();
+    }
+  }, [isOpen]);
+
+  const loadDocuments = async () => {
+    setIsLoading(true);
+    try {
+      const docs = await documentsAPI.getDocuments();
+      setDocuments(docs.map(doc => ({
+        id: doc.documentId,
+        name: doc.fileName,
+        size: formatFileSize(doc.size),
+        uploadedAt: new Date(doc.uploadedAt).toLocaleDateString(),
+        contentType: doc.contentType,
+        status: 'processed',
+      })));
+    } catch (error) {
+      console.error('Failed to load documents:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const handleFileSelect = async (files) => {
     if (!files || files.length === 0) return;
@@ -32,31 +65,69 @@ const KnowledgeBase = ({ isOpen, onClose }) => {
       return;
     }
 
+    const fileSizeMB = file.size / (1024 * 1024);
+
     setIsUploading(true);
     setUploadError('');
     setUploadProgress(0);
+    setShowSpinner(true);
+    setProcessingMessage('');
+
+    // Calculate estimated time based on backend processing:
+    // ~100 chunks per MB, batch size 10, 2 sec delay between batches
+    // Time = (chunks / batchSize) * delayPerBatch = (MB * 100 / 10) * 2 = MB * 20 seconds
+    const CHUNKS_PER_MB = 100;
+    const BATCH_SIZE = 10;
+    const DELAY_BETWEEN_BATCHES_SEC = 2;
+    const estimatedSeconds = Math.max(1, Math.ceil((fileSizeMB * CHUNKS_PER_MB / BATCH_SIZE) * DELAY_BETWEEN_BATCHES_SEC));
+    let remainingTime = estimatedSeconds;
+    
+    setProcessingMessage(`Estimated time: ~${remainingTime}s`);
+    
+    // Stop spinner after 5 seconds
+    spinnerTimeoutRef.current = setTimeout(() => {
+      setShowSpinner(false);
+    }, 5000);
+    
+    // Countdown timer
+    timerRef.current = setInterval(() => {
+      remainingTime -= 1;
+      if (remainingTime > 0) {
+        setProcessingMessage(`Processing... ~${remainingTime}s remaining`);
+      } else {
+        setProcessingMessage('Almost done...');
+        if (timerRef.current) clearInterval(timerRef.current);
+      }
+    }, 1000);
 
     try {
       const result = await documentsAPI.upload(file, (progress) => {
         setUploadProgress(progress);
       });
 
+      // Map API response to document structure
       setDocuments(prev => [
         ...prev,
         {
-          id: Date.now(),
-          name: file.name,
-          size: formatFileSize(file.size),
-          uploadedAt: new Date().toLocaleDateString(),
+          id: result.documentId,
+          name: result.fileName,
+          size: formatFileSize(result.size),
+          uploadedAt: new Date(result.uploadedAt).toLocaleDateString(),
+          contentType: result.contentType,
           status: 'processed',
-          ...result,
         }
       ]);
     } catch (error) {
-      setUploadError(error.response?.data?.message || 'Failed to upload file');
+      const errorMsg = error.response?.data?.message || 'Failed to upload file';
+      setUploadError(errorMsg);
     } finally {
+      // Clear all timers and reset state
+      if (timerRef.current) clearInterval(timerRef.current);
+      if (spinnerTimeoutRef.current) clearTimeout(spinnerTimeoutRef.current);
       setIsUploading(false);
       setUploadProgress(0);
+      setProcessingMessage('');
+      setShowSpinner(true);
     }
   };
 
@@ -84,8 +155,21 @@ const KnowledgeBase = ({ isOpen, onClose }) => {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   };
 
-  const removeDocument = (id) => {
-    setDocuments(prev => prev.filter(doc => doc.id !== id));
+  const removeDocument = async (id) => {
+    setDeletingIds(prev => new Set([...prev, id]));
+    try {
+      await documentsAPI.deleteDocument(id);
+      setDocuments(prev => prev.filter(doc => doc.id !== id));
+    } catch (error) {
+      console.error('Failed to delete document:', error);
+      setUploadError('Failed to delete document');
+    } finally {
+      setDeletingIds(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(id);
+        return newSet;
+      });
+    }
   };
 
   return (
@@ -137,7 +221,13 @@ const KnowledgeBase = ({ isOpen, onClose }) => {
             
             {isUploading ? (
               <div className="space-y-4">
-                <Loader2 size={40} className="mx-auto text-violet-400 animate-spin" />
+                {showSpinner ? (
+                  <Loader2 size={40} className="mx-auto text-violet-400 animate-spin" />
+                ) : (
+                  <div className="w-10 h-10 mx-auto rounded-full bg-violet-500/20 flex items-center justify-center">
+                    <Clock size={24} className="text-violet-400" />
+                  </div>
+                )}
                 <p className="text-slate-300">Uploading... {uploadProgress}%</p>
                 <div className="w-full bg-slate-700 rounded-full h-2">
                   <div 
@@ -145,6 +235,9 @@ const KnowledgeBase = ({ isOpen, onClose }) => {
                     style={{ width: `${uploadProgress}%` }}
                   />
                 </div>
+                {processingMessage && (
+                  <p className="text-amber-400 text-sm">{processingMessage}</p>
+                )}
               </div>
             ) : (
               <>
@@ -167,7 +260,12 @@ const KnowledgeBase = ({ isOpen, onClose }) => {
 
         {/* Documents list */}
         <div className="flex-1 overflow-y-auto px-6 pb-6">
-          {documents.length === 0 ? (
+          {isLoading ? (
+            <div className="text-center py-12">
+              <Loader2 size={32} className="mx-auto text-violet-400 animate-spin mb-4" />
+              <p className="text-slate-400 text-sm">Loading documents...</p>
+            </div>
+          ) : documents.length === 0 ? (
             <div className="text-center py-12">
               <FolderOpen size={48} className="mx-auto text-slate-600 mb-4" />
               <p className="text-slate-400 text-sm">No documents uploaded yet</p>
@@ -194,9 +292,14 @@ const KnowledgeBase = ({ isOpen, onClose }) => {
                     <CheckCircle size={16} className="text-emerald-400" />
                     <button
                       onClick={() => removeDocument(doc.id)}
-                      className="p-1.5 text-slate-500 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-all rounded-lg hover:bg-slate-700/50"
+                      disabled={deletingIds.has(doc.id)}
+                      className="p-1.5 text-slate-500 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-all rounded-lg hover:bg-slate-700/50 disabled:opacity-50"
                     >
-                      <Trash2 size={16} />
+                      {deletingIds.has(doc.id) ? (
+                        <Loader2 size={16} className="animate-spin" />
+                      ) : (
+                        <Trash2 size={16} />
+                      )}
                     </button>
                   </div>
                 </div>
