@@ -1,0 +1,140 @@
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import { Coffee, User, Copy, Check } from 'lucide-react';
+import { useState } from 'react';
+
+const MessageBubble = ({ message }) => {
+  const [copied, setCopied] = useState(false);
+  const isAssistant = message.role === 'assistant';
+
+  const handleCopy = async () => {
+    await navigator.clipboard.writeText(message.content);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <div className={`flex gap-4 ${isAssistant ? '' : 'flex-row-reverse'}`}>
+      {/* Avatar */}
+      <div className={`flex-shrink-0 w-9 h-9 rounded-xl flex items-center justify-center ${
+        isAssistant 
+          ? 'bg-gradient-to-br from-orange-500 to-amber-600 shadow-lg shadow-orange-500/20' 
+          : 'bg-gradient-to-br from-slate-600 to-slate-700'
+      }`}>
+        {isAssistant ? (
+          <Coffee size={18} className="text-white" />
+        ) : (
+          <User size={18} className="text-white" />
+        )}
+      </div>
+
+      {/* Message content */}
+      <div className={`max-w-[85%] ${isAssistant ? 'flex-1' : ''}`}>
+        <div className={`relative group rounded-2xl px-4 py-3 ${
+          isAssistant 
+            ? 'bg-slate-800/70 border border-slate-700/50' 
+            : 'bg-gradient-to-r from-orange-500/20 to-amber-500/20 border border-orange-500/30 inline-block'
+        }`}>
+          {/* Copy button for assistant messages */}
+          {isAssistant && (
+            <button
+              onClick={handleCopy}
+              className="absolute top-2 right-2 p-1.5 rounded-lg bg-slate-700/50 opacity-0 group-hover:opacity-100 transition-opacity text-slate-400 hover:text-white"
+            >
+              {copied ? <Check size={14} /> : <Copy size={14} />}
+            </button>
+          )}
+          
+          {/* Markdown content */}
+          <div className={`prose prose-invert prose-sm max-w-none ${
+            isAssistant ? 'text-slate-200' : 'text-white'
+          }`}>
+            {isAssistant ? (
+              <ReactMarkdown
+                remarkPlugins={[remarkGfm]}
+                components={{
+                  // Table components for proper rendering
+                  table: ({ children }) => (
+                    <div className="overflow-x-auto my-4">
+                      <table className="min-w-full border-collapse border border-slate-600 rounded-lg overflow-hidden">
+                        {children}
+                      </table>
+                    </div>
+                  ),
+                  thead: ({ children }) => (
+                    <thead className="bg-slate-700/80">
+                      {children}
+                    </thead>
+                  ),
+                  tbody: ({ children }) => (
+                    <tbody className="divide-y divide-slate-600">
+                      {children}
+                    </tbody>
+                  ),
+                  tr: ({ children }) => (
+                    <tr className="hover:bg-slate-700/30 transition-colors">
+                      {children}
+                    </tr>
+                  ),
+                  th: ({ children }) => (
+                    <th className="px-4 py-3 text-left text-sm font-semibold text-orange-300 border-b border-slate-600">
+                      {children}
+                    </th>
+                  ),
+                  td: ({ children }) => (
+                    <td className="px-4 py-3 text-sm text-slate-300 border-b border-slate-700/50">
+                      {children}
+                    </td>
+                  ),
+                  hr: () => <hr className="my-4 border-slate-600" />,
+                  code: ({ node, inline, className, children, ...props }) => {
+                    return inline ? (
+                      <code className="bg-slate-700 px-1.5 py-0.5 rounded text-orange-300 text-sm" {...props}>
+                        {children}
+                      </code>
+                    ) : (
+                      <pre className="bg-slate-900/80 border border-slate-700 rounded-lg p-4 overflow-x-auto my-3">
+                        <code className="text-sm text-slate-200" {...props}>
+                          {children}
+                        </code>
+                      </pre>
+                    );
+                  },
+                  p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
+                  ul: ({ children }) => <ul className="list-disc list-inside space-y-1 mb-2">{children}</ul>,
+                  ol: ({ children }) => <ol className="list-decimal list-inside space-y-1 mb-2">{children}</ol>,
+                  li: ({ children }) => <li className="text-slate-300">{children}</li>,
+                  h1: ({ children }) => <h1 className="text-xl font-bold text-white mb-2">{children}</h1>,
+                  h2: ({ children }) => <h2 className="text-lg font-bold text-white mb-2">{children}</h2>,
+                  h3: ({ children }) => <h3 className="text-base font-bold text-white mb-2">{children}</h3>,
+                  strong: ({ children }) => <strong className="font-semibold text-white">{children}</strong>,
+                  a: ({ children, href }) => (
+                    <a href={href} target="_blank" rel="noopener noreferrer" className="text-orange-400 hover:text-orange-300 underline">
+                      {children}
+                    </a>
+                  ),
+                }}
+              >
+                {message.content}
+              </ReactMarkdown>
+            ) : (
+              <p>{message.content}</p>
+            )}
+          </div>
+
+          {/* Streaming indicator */}
+          {message.isStreaming && (
+            <span className="inline-block w-2 h-4 bg-orange-400 rounded-sm animate-pulse ml-1" />
+          )}
+        </div>
+        
+        {/* Timestamp */}
+        <p className={`text-xs text-slate-500 mt-1.5 ${isAssistant ? '' : 'text-right'}`}>
+          {message.timestamp}
+        </p>
+      </div>
+    </div>
+  );
+};
+
+export default MessageBubble;
