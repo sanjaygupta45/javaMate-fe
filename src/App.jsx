@@ -1,15 +1,75 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import Header from './components/Header';
 import ChatInterface from './components/ChatInterface';
+import ChatSidebar from './components/ChatSidebar';
 import KnowledgeBase from './components/KnowledgeBase';
 import AuthModal from './components/AuthModal';
+import { sessionAPI } from './services/api';
 
 const AppContent = () => {
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isKnowledgeBaseOpen, setIsKnowledgeBaseOpen] = useState(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [sessionId, setSessionId] = useState(null);
+  const [messageCount, setMessageCount] = useState(0);
   const { isAuthenticated, isLoading } = useAuth();
+
+  // Initialize session when user is authenticated
+  useEffect(() => {
+    if (isAuthenticated && !sessionId) {
+      initializeSession();
+    }
+    if (!isAuthenticated) {
+      setSessionId(null);
+      setMessageCount(0);
+    }
+  }, [isAuthenticated]);
+
+  const initializeSession = async () => {
+    try {
+      // Try to get existing sessions first
+      const sessions = await sessionAPI.listSessions();
+      if (sessions && sessions.length > 0) {
+        // Use the most recent session
+        setSessionId(sessions[0].sessionId);
+        setMessageCount(sessions[0].messageCount || 0);
+      } else {
+        // Create a new session
+        const newSession = await sessionAPI.createSession();
+        setSessionId(newSession.sessionId);
+        setMessageCount(0);
+      }
+    } catch (error) {
+      console.error('Failed to initialize session:', error);
+      // Create a new session as fallback
+      try {
+        const newSession = await sessionAPI.createSession();
+        setSessionId(newSession.sessionId);
+        setMessageCount(0);
+      } catch (e) {
+        console.error('Failed to create fallback session:', e);
+      }
+    }
+  };
+
+  const handleSessionSelect = async (selectedSessionId) => {
+    setSessionId(selectedSessionId);
+    // Close sidebar on mobile after selection
+    if (window.innerWidth < 1024) {
+      setIsSidebarOpen(false);
+    }
+  };
+
+  const handleNewSession = (newSessionId) => {
+    setSessionId(newSessionId);
+    setMessageCount(0);
+  };
+
+  const handleMessageCountChange = useCallback((count) => {
+    setMessageCount(count);
+  }, []);
 
   if (isLoading) {
     return (
@@ -36,11 +96,31 @@ const AppContent = () => {
         <Header 
           onOpenAuth={() => setIsAuthModalOpen(true)}
           onToggleKnowledgeBase={() => setIsKnowledgeBaseOpen(!isKnowledgeBaseOpen)}
-          onToggleMobileMenu={() => {}}
+          onToggleMobileMenu={() => setIsSidebarOpen(!isSidebarOpen)}
         />
 
         {isAuthenticated ? (
-          <ChatInterface />
+          <div className="flex-1 flex overflow-hidden">
+            {/* Chat Sidebar */}
+            <ChatSidebar 
+              isOpen={isSidebarOpen}
+              onToggle={() => setIsSidebarOpen(!isSidebarOpen)}
+              currentSessionId={sessionId}
+              onSessionSelect={handleSessionSelect}
+              onNewSession={handleNewSession}
+              messageCount={messageCount}
+            />
+            
+            {/* Chat Interface - add left margin when sidebar is open */}
+            <div className={`flex-1 flex flex-col transition-all duration-300 ${
+              isSidebarOpen ? 'lg:ml-72' : ''
+            }`}>
+              <ChatInterface 
+                sessionId={sessionId}
+                onMessageCountChange={handleMessageCountChange}
+              />
+            </div>
+          </div>
         ) : (
           <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
             <div className="max-w-md">

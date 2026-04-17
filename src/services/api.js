@@ -87,13 +87,13 @@ const extractChunkFromSSE = (event) => {
 // Chat API
 export const chatAPI = {
   // Non-streaming text query
-  sendMessage: async (query) => {
-    const response = await api.post('/chat/text', { query });
+  sendMessage: async (query, sessionId) => {
+    const response = await api.post('/chat/text', { query, sessionId });
     return response.data;
   },
 
   // Streaming text query - returns EventSource-like readable stream
-  sendMessageStream: async (query, onChunk, onComplete, onError) => {
+  sendMessageStream: async (query, sessionId, onChunk, onComplete, onError) => {
     try {
       const token = localStorage.getItem('token');
       const response = await fetch(`${API_BASE_URL}/chat/stream`, {
@@ -102,7 +102,7 @@ export const chatAPI = {
           'Content-Type': 'application/json',
           Authorization: token ? `Bearer ${token}` : '',
         },
-        body: JSON.stringify({ query }),
+        body: JSON.stringify({ query, sessionId }),
       });
 
       if (!response.ok) {
@@ -148,6 +148,39 @@ export const chatAPI = {
     } catch (error) {
       onError(error);
     }
+  },
+};
+
+// Chat Sessions API
+export const sessionAPI = {
+  // Get all sessions for current user
+  listSessions: async () => {
+    const response = await api.get('/chat/sessions');
+    return response.data;
+  },
+
+  // Get messages for a specific session
+  getSessionMessages: async (sessionId) => {
+    const response = await api.get(`/chat/sessions/${sessionId}/messages`);
+    return response.data;
+  },
+
+  // Create new session
+  createSession: async () => {
+    const response = await api.post('/chat/sessions/new');
+    return response.data;
+  },
+
+  // Delete a specific session
+  deleteSession: async (sessionId) => {
+    const response = await api.delete(`/chat/sessions/${sessionId}`);
+    return response.data;
+  },
+
+  // Delete all sessions
+  deleteAllSessions: async () => {
+    const response = await api.delete('/chat/sessions');
+    return response.data;
   },
 };
 

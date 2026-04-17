@@ -58,10 +58,10 @@ const KnowledgeBase = ({ isOpen, onClose }) => {
     if (!files || files.length === 0) return;
     
     const file = files[0];
-    const maxSize = 30 * 1024 * 1024; // 30MB
+    const maxSize = 100 * 1024 * 1024; // 100MB
     
     if (file.size > maxSize) {
-      setUploadError('File size exceeds 30MB limit');
+      setUploadError(`File size exceeds ${maxSize / (1024 * 1024)}MB limit`);
       return;
     }
 
