@@ -123,7 +123,7 @@ const MessageBubble = ({ message }) => {
                     </td>
                   ),
                   hr: () => <hr className="my-4 border-slate-600" />,
-                  code: ({ node, inline, className, children, ...props }) => {
+                  code: ({ inline, className, children, ...props }) => {
                     return inline ? (
                       <code className="bg-slate-700 px-1.5 py-0.5 rounded text-orange-300 text-sm" {...props}>
                         {children}

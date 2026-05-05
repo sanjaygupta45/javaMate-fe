@@ -5,15 +5,6 @@ import { chatAPI, sessionAPI } from '../services/api';
 
 const MAX_MESSAGES_PER_SESSION = 20;
 
-// Debounce helper function
-const debounce = (func, delay) => {
-  let timeoutId;
-  return (...args) => {
-    clearTimeout(timeoutId);
-    timeoutId = setTimeout(() => func(...args), delay);
-  };
-};
-
 // Java-focused suggestion dictionary for autocomplete
 const JAVA_DICTIONARY = [
   // Java Keywords
@@ -94,7 +85,7 @@ const ChatInterface = ({ sessionId, onMessageCountChange }) => {
   const textareaRef = useRef(null);
 
   const [suggestion, setSuggestion] = useState('');
-  const [currentWord, setCurrentWord] = useState('');
+  const [_currentWord, setCurrentWord] = useState('');
 
   // Calculate message count (only count user messages for the limit)
   const userMessageCount = messages.filter(m => m.role === 'user').length;
@@ -107,61 +98,72 @@ const ChatInterface = ({ sessionId, onMessageCountChange }) => {
     }
   }, [userMessageCount, onMessageCountChange]);
 
-  // Load session messages when sessionId changes
-  useEffect(() => {
-    if (sessionId) {
-      loadSessionMessages(sessionId);
-    } else {
-      setMessages([]);
+  const formatTimestamp = useCallback((dateString) => {
+    if (!dateString) {
+      return new Date().toLocaleTimeString('en-US', { 
+        hour: '2-digit', 
+        minute: '2-digit',
+        hour12: true 
+      });
     }
-  }, [sessionId]);
-
-  const loadSessionMessages = async (sid) => {
-    try {
-      setIsLoadingHistory(true);
-      const data = await sessionAPI.getSessionMessages(sid);
-      
-      // Transform backend messages to frontend format
-      const formattedMessages = data.map((msg, index) => ({
-        id: msg.messageId || `${sid}-${index}`,
-        role: msg.role?.toLowerCase() || 'user',
-        content: msg.content,
-        timestamp: formatTimestamp(msg.createdAt),
-        isStreaming: false,
-      }));
-      
-      setMessages(formattedMessages);
-    } catch (error) {
-      console.error('Failed to load session messages:', error);
-      // If session doesn't exist yet, that's okay - just start fresh
-      setMessages([]);
-    } finally {
-      setIsLoadingHistory(false);
-    }
-  };
-
-  const formatTimestamp = (dateString) => {
-    if (!dateString) return formatTime();
     const date = new Date(dateString);
     return date.toLocaleTimeString('en-US', { 
       hour: '2-digit', 
       minute: '2-digit',
       hour12: true 
     });
-  };
+  }, []);
+
+  // Load session messages when sessionId changes
+  useEffect(() => {
+    const loadMessages = async (sid) => {
+      try {
+        setIsLoadingHistory(true);
+        const data = await sessionAPI.getSessionMessages(sid);
+        
+        // Transform backend messages to frontend format
+        const formattedMessages = data.map((msg, index) => ({
+          id: msg.messageId || `${sid}-${index}`,
+          role: msg.role?.toLowerCase() || 'user',
+          content: msg.content,
+          timestamp: formatTimestamp(msg.createdAt),
+          isStreaming: false,
+        }));
+        
+        setMessages(formattedMessages);
+      } catch (error) {
+        console.error('Failed to load session messages:', error);
+        setMessages([]);
+      } finally {
+        setIsLoadingHistory(false);
+      }
+    };
+
+    if (sessionId) {
+      loadMessages(sessionId);
+    } else {
+      setMessages([]);
+    }
+  }, [sessionId, formatTimestamp]);
 
   // Get suggestions from local Java dictionary (instant, no API call)
-  const fetchSuggestions = useCallback(
-    debounce((query) => {
-      if (!query || query.length < 2) {
-        setSuggestion('');
-        return;
-      }
-      
-      const match = findSuggestion(query);
-      setSuggestion(match);
-    }, 50),  // Faster debounce since it's local
-    []
+  const fetchSuggestions = useCallback((query) => {
+    if (!query || query.length < 2) {
+      setSuggestion('');
+      return;
+    }
+    
+    const match = findSuggestion(query);
+    setSuggestion(match);
+  }, []);
+
+  // Debounced version of fetchSuggestions
+  const debouncedFetchSuggestions = useCallback(
+    (query) => {
+      const timeoutId = setTimeout(() => fetchSuggestions(query), 50);
+      return () => clearTimeout(timeoutId);
+    },
+    [fetchSuggestions]
   );
 
   // Handle input change
@@ -175,7 +177,7 @@ const ChatInterface = ({ sessionId, onMessageCountChange }) => {
     setCurrentWord(lastWord);
 
     if (lastWord && lastWord.length >= 2) {
-      fetchSuggestions(lastWord);
+      debouncedFetchSuggestions(lastWord);
     } else {
       setSuggestion('');
     }

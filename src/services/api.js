@@ -73,7 +73,7 @@ const extractChunkFromSSE = (event) => {
         if (chatChunk && chatChunk.content !== undefined) {
           return chatChunk.content;
         }
-      } catch (e) {
+      } catch {
         // If JSON parsing fails, return raw data (fallback)
         console.warn('Failed to parse SSE data as JSON:', jsonStr);
         return jsonStr;

@@ -46,29 +46,31 @@ const KnowledgeBase = ({ isOpen, onClose }) => {
 
   // Load documents when panel opens
   useEffect(() => {
+    const fetchDocuments = async () => {
+      setIsLoading(true);
+      try {
+        const docs = await documentsAPI.getDocuments();
+        setDocuments(docs.map(doc => ({
+          id: doc.documentId,
+          name: doc.fileName,
+          size: formatFileSize(doc.size),
+          uploadedAt: new Date(doc.uploadedAt).toLocaleDateString(),
+          contentType: doc.contentType,
+          status: 'processed',
+        })));
+      } catch (error) {
+        console.error('Failed to load documents:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
     if (isOpen) {
-      loadDocuments();
+      fetchDocuments();
     }
   }, [isOpen]);
 
-  const loadDocuments = async () => {
-    setIsLoading(true);
-    try {
-      const docs = await documentsAPI.getDocuments();
-      setDocuments(docs.map(doc => ({
-        id: doc.documentId,
-        name: doc.fileName,
-        size: formatFileSize(doc.size),
-        uploadedAt: new Date(doc.uploadedAt).toLocaleDateString(),
-        contentType: doc.contentType,
-        status: 'processed',
-      })));
-    } catch (error) {
-      console.error('Failed to load documents:', error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+
 
   const handleFileSelect = async (files) => {
     if (!files || files.length === 0) return;

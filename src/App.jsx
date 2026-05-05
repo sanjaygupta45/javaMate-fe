@@ -17,18 +17,7 @@ const AppContent = () => {
   const [messageCount, setMessageCount] = useState(0);
   const { isAuthenticated, isLoading } = useAuth();
 
-  // Initialize session when user is authenticated
-  useEffect(() => {
-    if (isAuthenticated && !sessionId) {
-      initializeSession();
-    }
-    if (!isAuthenticated) {
-      setSessionId(null);
-      setMessageCount(0);
-    }
-  }, [isAuthenticated]);
-
-  const initializeSession = async () => {
+  const initializeSession = useCallback(async () => {
     try {
       // Try to get existing sessions first
       const sessions = await sessionAPI.listSessions();
@@ -53,7 +42,19 @@ const AppContent = () => {
         console.error('Failed to create fallback session:', e);
       }
     }
-  };
+  }, []);
+
+  // Initialize session when user is authenticated
+  useEffect(() => {
+    if (isAuthenticated && !sessionId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Async initialization is intentional
+      initializeSession();
+    }
+    if (!isAuthenticated) {
+      setSessionId(null);
+      setMessageCount(0);
+    }
+  }, [isAuthenticated, sessionId, initializeSession]);
 
   const handleSessionSelect = async (selectedSessionId) => {
     setSessionId(selectedSessionId);
