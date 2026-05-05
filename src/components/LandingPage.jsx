@@ -1,0 +1,290 @@
+import { 
+  Coffee, 
+  Sparkles,
+  ArrowRight,
+  CheckCircle,
+  X,
+  MessageSquare,
+  Code2,
+  Brain,
+  Zap,
+  BookOpen,
+  GraduationCap,
+  ChevronRight,
+  Layers
+} from 'lucide-react';
+import { useState } from 'react';
+
+const LandingPage = ({ onGetStarted }) => {
+  const [isFeatureModalOpen, setIsFeatureModalOpen] = useState(false);
+
+  const features = [
+    {
+      icon: <MessageSquare className="text-orange-400" />,
+      title: "Intelligent Conversations",
+      description: "Ask any Java question and receive clear, accurate explanations. From basic syntax to advanced patterns, JavaMate understands your queries.",
+      gradient: "from-orange-500/20 to-amber-500/20"
+    },
+    {
+      icon: <Code2 className="text-violet-400" />,
+      title: "Code Examples & Solutions",
+      description: "Get working code examples for any concept. See real implementations with detailed explanations to understand how things work.",
+      gradient: "from-violet-500/20 to-purple-500/20"
+    },
+    {
+      icon: <Brain className="text-cyan-400" />,
+      title: "Concept Explanations",
+      description: "Complex topics like OOP, multithreading, and design patterns explained in simple terms with practical analogies.",
+      gradient: "from-cyan-500/20 to-blue-500/20"
+    },
+    {
+      icon: <Zap className="text-yellow-400" />,
+      title: "Instant Responses",
+      description: "No waiting around. Get immediate answers powered by advanced AI that understands Java deeply.",
+      gradient: "from-yellow-500/20 to-orange-500/20"
+    },
+    {
+      icon: <BookOpen className="text-emerald-400" />,
+      title: "Best Practices Guidance",
+      description: "Learn industry-standard coding conventions, clean code principles, and patterns used by professional developers.",
+      gradient: "from-emerald-500/20 to-green-500/20"
+    },
+    {
+      icon: <GraduationCap className="text-pink-400" />,
+      title: "Learning Paths",
+      description: "Structured guidance from beginner to advanced topics. Build a solid foundation and progress systematically.",
+      gradient: "from-pink-500/20 to-rose-500/20"
+    }
+  ];
+
+  return (
+    <div className="flex-1 overflow-y-auto flex flex-col">
+      {/* Hero Section */}
+      <section className="flex-1 flex items-center justify-center px-4 sm:px-6 lg:px-8 py-12">
+        <div className="max-w-6xl mx-auto">
+          <div className="grid lg:grid-cols-2 gap-12 items-center">
+            {/* Left Content */}
+            <div className="text-center lg:text-left">
+              <div className="inline-flex items-center gap-2 px-4 py-2 bg-orange-500/10 border border-orange-500/20 rounded-full mb-6">
+                <Sparkles size={16} className="text-orange-400" />
+                <span className="text-orange-400 text-sm font-medium">AI-Powered Java Learning</span>
+              </div>
+              
+              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-white mb-6 leading-tight">
+                Master Java with Your
+                <span className="bg-gradient-to-r from-orange-400 to-amber-400 bg-clip-text text-transparent"> Personal AI Mentor</span>
+              </h1>
+              
+              <p className="text-lg sm:text-xl text-slate-400 mb-8 max-w-xl mx-auto lg:mx-0">
+                JavaMate is an intelligent chatbot designed to help you learn Java programming effectively. 
+                Get instant answers, understand complex concepts, and build your skills with personalized guidance.
+              </p>
+              
+              <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start mb-8">
+                <button
+                  onClick={onGetStarted}
+                  className="px-8 py-4 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-semibold rounded-2xl transition-all shadow-xl shadow-orange-500/25 flex items-center justify-center gap-2 group"
+                >
+                  Start Learning Free
+                  <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
+                </button>
+                <button
+                  onClick={() => setIsFeatureModalOpen(true)}
+                  className="px-6 py-4 bg-slate-800/50 hover:bg-slate-700/50 text-white font-semibold rounded-2xl transition-all border border-slate-700/50 hover:border-orange-500/50 hover:shadow-lg hover:shadow-orange-500/10 flex items-center justify-center gap-2 group"
+                >
+                  <Layers size={20} className="text-orange-400" />
+                  View Features
+                  <ChevronRight size={18} className="text-slate-400 group-hover:text-orange-400 group-hover:translate-x-0.5 transition-all" />
+                </button>
+              </div>
+
+              {/* Trust Badges */}
+              <div className="flex items-center gap-6 justify-center lg:justify-start text-slate-500 text-sm">
+                <div className="flex items-center gap-2">
+                  <CheckCircle size={16} className="text-green-500" />
+                  <span>Free to Use</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <CheckCircle size={16} className="text-green-500" />
+                  <span>No Credit Card</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <CheckCircle size={16} className="text-green-500" />
+                  <span>Instant Access</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Illustration */}
+            <div className="hidden lg:block relative">
+              <HeroIllustration />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="py-8 px-4 sm:px-6 lg:px-8 border-t border-slate-800/50">
+        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-orange-500 to-amber-600 flex items-center justify-center">
+              <Coffee size={16} className="text-white" />
+            </div>
+            <span className="text-white font-semibold">JavaMate</span>
+          </div>
+          <p className="text-slate-500 text-sm">
+            © {new Date().getFullYear()} JavaMate. Built with ❤️ for Java learners.
+          </p>
+        </div>
+      </footer>
+
+      {/* Features Panel - Right Floating */}
+      {isFeatureModalOpen && (
+        <div className="fixed inset-0 z-50">
+          {/* Backdrop */}
+          <div 
+            className="absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity"
+            onClick={() => setIsFeatureModalOpen(false)}
+          />
+          
+          {/* Floating Panel - Right Side */}
+          <div className="absolute right-0 top-0 h-full w-full sm:w-1/2 max-w-2xl bg-slate-900/95 backdrop-blur-xl border-l border-slate-700/50 shadow-2xl shadow-black/50 animate-slide-in-right">
+            {/* Header */}
+            <div className="sticky top-0 bg-slate-900/95 backdrop-blur-sm border-b border-slate-700/50 px-6 py-5 flex items-center justify-between">
+              <div>
+                <h2 className="text-2xl font-bold text-white">JavaMate Features</h2>
+                <p className="text-slate-400 text-sm mt-1">Everything you need to master Java</p>
+              </div>
+              <button
+                onClick={() => setIsFeatureModalOpen(false)}
+                className="p-2 text-slate-400 hover:text-white hover:bg-slate-700/50 rounded-xl transition-all"
+              >
+                <X size={24} />
+              </button>
+            </div>
+
+            {/* Content */}
+            <div className="p-6 overflow-y-auto h-[calc(100vh-85px)]">
+              <div className="space-y-4">
+                {features.map((feature, index) => (
+                  <div 
+                    key={index}
+                    className={`bg-gradient-to-br ${feature.gradient} border border-slate-700/50 rounded-2xl p-5 hover:border-slate-600/50 transition-all hover:scale-[1.02]`}
+                  >
+                    <div className="flex items-start gap-4">
+                      <div className="w-12 h-12 rounded-xl bg-slate-800/80 flex items-center justify-center shrink-0">
+                        {feature.icon}
+                      </div>
+                      <div>
+                        <h3 className="text-white font-semibold text-lg mb-1">{feature.title}</h3>
+                        <p className="text-slate-400 text-sm leading-relaxed">{feature.description}</p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* CTA in panel */}
+              <div className="mt-8 sticky bottom-0 pt-4 pb-2 bg-gradient-to-t from-slate-900 via-slate-900 to-transparent">
+                <button
+                  onClick={() => {
+                    setIsFeatureModalOpen(false);
+                    onGetStarted();
+                  }}
+                  className="w-full px-8 py-4 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-semibold rounded-2xl transition-all shadow-xl shadow-orange-500/25 flex items-center justify-center gap-2 group"
+                >
+                  Get Started Now
+                  <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// SVG Illustration: Hero
+const HeroIllustration = () => (
+  <div className="relative">
+    {/* Glow effects */}
+    <div className="absolute inset-0 bg-gradient-to-r from-orange-500/20 to-amber-500/20 blur-3xl rounded-full" />
+    
+    <svg viewBox="0 0 500 400" className="w-full h-auto relative z-10">
+      <defs>
+        <linearGradient id="heroGrad1" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#f97316" />
+          <stop offset="100%" stopColor="#f59e0b" />
+        </linearGradient>
+        <linearGradient id="heroGrad2" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#8b5cf6" />
+          <stop offset="100%" stopColor="#a855f7" />
+        </linearGradient>
+        <linearGradient id="heroGrad3" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#06b6d4" />
+          <stop offset="100%" stopColor="#0ea5e9" />
+        </linearGradient>
+      </defs>
+
+      {/* Main chat window */}
+      <rect x="80" y="50" width="340" height="280" rx="20" fill="#1e293b" stroke="#334155" strokeWidth="2" />
+      
+      {/* Chat header */}
+      <rect x="80" y="50" width="340" height="50" rx="20" fill="#0f172a" />
+      <rect x="80" y="80" width="340" height="20" fill="#0f172a" />
+      <circle cx="110" cy="75" r="8" fill="#ef4444" />
+      <circle cx="135" cy="75" r="8" fill="#eab308" />
+      <circle cx="160" cy="75" r="8" fill="#22c55e" />
+      <text x="250" y="80" textAnchor="middle" fill="#94a3b8" fontSize="14" fontWeight="600">JavaMate</text>
+
+      {/* User message */}
+      <rect x="200" y="120" width="200" height="40" rx="12" fill="url(#heroGrad1)" />
+      <text x="300" y="145" textAnchor="middle" fill="white" fontSize="12">How do I use HashMap?</text>
+
+      {/* AI response */}
+      <rect x="100" y="175" width="240" height="70" rx="12" fill="#334155" />
+      <text x="120" y="200" fill="#e2e8f0" fontSize="11">HashMap stores key-value pairs.</text>
+      <text x="120" y="218" fill="#e2e8f0" fontSize="11">Here's an example:</text>
+      <rect x="110" y="228" width="180" height="12" rx="4" fill="#475569" />
+
+      {/* Code block */}
+      <rect x="100" y="255" width="200" height="55" rx="8" fill="#0f172a" />
+      <text x="115" y="275" fill="#f97316" fontSize="10" fontFamily="monospace">Map&lt;String, Integer&gt;</text>
+      <text x="115" y="290" fill="#94a3b8" fontSize="10" fontFamily="monospace">  map = new HashMap&lt;&gt;();</text>
+
+      {/* Coffee cup */}
+      <g transform="translate(430, 80)">
+        <rect x="0" y="10" width="35" height="40" rx="5" fill="url(#heroGrad1)" />
+        <ellipse cx="17.5" cy="10" rx="17.5" ry="5" fill="#fbbf24" />
+        <path d="M35 20 Q50 25 35 40" fill="none" stroke="url(#heroGrad1)" strokeWidth="4" />
+      </g>
+
+      {/* Java logo */}
+      <g transform="translate(35, 150)">
+        <circle cx="25" cy="25" r="25" fill="url(#heroGrad2)" opacity="0.8" />
+        <text x="25" y="32" textAnchor="middle" fill="white" fontSize="18" fontWeight="bold">J</text>
+      </g>
+
+      {/* Sparkles */}
+      <circle cx="450" cy="200" r="4" fill="#fbbf24">
+        <animate attributeName="opacity" values="1;0.3;1" dur="2s" repeatCount="indefinite" />
+      </circle>
+      <circle cx="60" cy="280" r="3" fill="#a855f7">
+        <animate attributeName="opacity" values="0.3;1;0.3" dur="2s" repeatCount="indefinite" />
+      </circle>
+      <circle cx="420" cy="300" r="5" fill="#06b6d4">
+        <animate attributeName="opacity" values="1;0.5;1" dur="3s" repeatCount="indefinite" />
+      </circle>
+
+      {/* Brain icon */}
+      <g transform="translate(400, 260)">
+        <circle cx="25" cy="25" r="22" fill="url(#heroGrad3)" opacity="0.8" />
+        <path d="M20 20 Q25 15 30 20 Q35 25 30 30 Q25 35 20 30 Q15 25 20 20" fill="none" stroke="white" strokeWidth="2" />
+        <path d="M22 25 L28 25" stroke="white" strokeWidth="1.5" />
+      </g>
+    </svg>
+  </div>
+);
+
+export default LandingPage;

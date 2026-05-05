@@ -1,16 +1,51 @@
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { Coffee, User, Copy, Check } from 'lucide-react';
+import { Coffee, User, Copy, Check, ThumbsUp, ThumbsDown, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
+
+// Code Block with Copy Button
+const CodeBlock = ({ children, className }) => {
+  const [copied, setCopied] = useState(false);
+  const code = String(children).replace(/\n$/, '');
+  
+  const handleCopy = async () => {
+    await navigator.clipboard.writeText(code);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <div className="relative group/code my-3">
+      <button
+        onClick={handleCopy}
+        className="absolute top-2 right-2 p-1.5 rounded-lg bg-slate-700/80 hover:bg-slate-600 opacity-0 group-hover/code:opacity-100 transition-all text-slate-400 hover:text-white z-10"
+        title="Copy code"
+      >
+        {copied ? <Check size={14} className="text-green-400" /> : <Copy size={14} />}
+      </button>
+      <pre className="bg-slate-900/80 border border-slate-700 rounded-lg p-4 overflow-x-auto">
+        <code className={`text-sm text-slate-200 ${className || ''}`}>
+          {children}
+        </code>
+      </pre>
+    </div>
+  );
+};
 
 const MessageBubble = ({ message }) => {
   const [copied, setCopied] = useState(false);
+  const [feedback, setFeedback] = useState(null); // 'like' | 'dislike' | null
   const isAssistant = message.role === 'assistant';
 
   const handleCopy = async () => {
     await navigator.clipboard.writeText(message.content);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleFeedback = (type) => {
+    setFeedback(feedback === type ? null : type);
+    // TODO: Send feedback to backend
   };
 
   return (
@@ -36,12 +71,13 @@ const MessageBubble = ({ message }) => {
             : 'bg-gradient-to-r from-orange-500/20 to-amber-500/20 border border-orange-500/30 inline-block'
         }`}>
           {/* Copy button for assistant messages */}
-          {isAssistant && (
+          {isAssistant && !message.isStreaming && (
             <button
               onClick={handleCopy}
               className="absolute top-2 right-2 p-1.5 rounded-lg bg-slate-700/50 opacity-0 group-hover:opacity-100 transition-opacity text-slate-400 hover:text-white"
+              title="Copy message"
             >
-              {copied ? <Check size={14} /> : <Copy size={14} />}
+              {copied ? <Check size={14} className="text-green-400" /> : <Copy size={14} />}
             </button>
           )}
           
@@ -93,11 +129,7 @@ const MessageBubble = ({ message }) => {
                         {children}
                       </code>
                     ) : (
-                      <pre className="bg-slate-900/80 border border-slate-700 rounded-lg p-4 overflow-x-auto my-3">
-                        <code className="text-sm text-slate-200" {...props}>
-                          {children}
-                        </code>
-                      </pre>
+                      <CodeBlock className={className}>{children}</CodeBlock>
                     );
                   },
                   p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
@@ -128,10 +160,40 @@ const MessageBubble = ({ message }) => {
           )}
         </div>
         
-        {/* Timestamp */}
-        <p className={`text-xs text-slate-500 mt-1.5 ${isAssistant ? '' : 'text-right'}`}>
-          {message.timestamp}
-        </p>
+        {/* Footer: Timestamp + Feedback */}
+        <div className={`flex items-center gap-3 mt-1.5 ${isAssistant ? '' : 'justify-end'}`}>
+          <p className="text-xs text-slate-500">
+            {message.timestamp}
+          </p>
+          
+          {/* Feedback buttons for assistant messages */}
+          {isAssistant && !message.isStreaming && message.content && (
+            <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+              <button
+                onClick={() => handleFeedback('like')}
+                className={`p-1 rounded-md transition-all ${
+                  feedback === 'like' 
+                    ? 'text-green-400 bg-green-500/10' 
+                    : 'text-slate-500 hover:text-slate-300 hover:bg-slate-700/50'
+                }`}
+                title="Good response"
+              >
+                <ThumbsUp size={14} />
+              </button>
+              <button
+                onClick={() => handleFeedback('dislike')}
+                className={`p-1 rounded-md transition-all ${
+                  feedback === 'dislike' 
+                    ? 'text-red-400 bg-red-500/10' 
+                    : 'text-slate-500 hover:text-slate-300 hover:bg-slate-700/50'
+                }`}
+                title="Bad response"
+              >
+                <ThumbsDown size={14} />
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

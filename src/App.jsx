@@ -6,6 +6,7 @@ import ChatInterface from './components/ChatInterface';
 import ChatSidebar from './components/ChatSidebar';
 import KnowledgeBase from './components/KnowledgeBase';
 import AuthModal from './components/AuthModal';
+import LandingPage from './components/LandingPage';
 import { sessionAPI } from './services/api';
 
 const AppContent = () => {
@@ -122,58 +123,7 @@ const AppContent = () => {
             </div>
           </div>
         ) : (
-          <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
-            <div className="max-w-md">
-              <div className="w-24 h-24 mx-auto mb-6 rounded-3xl bg-gradient-to-br from-orange-500 to-amber-600 flex items-center justify-center shadow-2xl shadow-orange-500/30">
-                <svg 
-                  className="w-12 h-12 text-white" 
-                  fill="none" 
-                  stroke="currentColor" 
-                  viewBox="0 0 24 24"
-                >
-                  <path 
-                    strokeLinecap="round" 
-                    strokeLinejoin="round" 
-                    strokeWidth={2} 
-                    d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" 
-                  />
-                </svg>
-              </div>
-              <h1 className="text-4xl font-bold text-white mb-4">
-                Master Java with AI
-              </h1>
-              <p className="text-slate-400 text-lg mb-8">
-                Your personal Java development assistant. Get instant answers to your 
-                Java questions, code explanations, and best practices guidance.
-              </p>
-              <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                <button
-                  onClick={() => setIsAuthModalOpen(true)}
-                  className="px-8 py-4 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-semibold rounded-2xl transition-all shadow-xl shadow-orange-500/25 flex items-center justify-center gap-2"
-                >
-                  Get Started Free
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                  </svg>
-                </button>
-              </div>
-              
-              {/* Features */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-12">
-                {[
-                  { icon: '💡', title: 'Instant Answers', desc: 'Get quick explanations' },
-                  { icon: '📚', title: 'Knowledge Base', desc: 'Upload your resources' },
-                  { icon: '🚀', title: 'Best Practices', desc: 'Learn industry standards' },
-                ].map((feature, i) => (
-                  <div key={i} className="p-4 bg-slate-800/30 border border-slate-700/50 rounded-xl">
-                    <div className="text-2xl mb-2">{feature.icon}</div>
-                    <h3 className="text-white font-medium text-sm">{feature.title}</h3>
-                    <p className="text-slate-400 text-xs mt-1">{feature.desc}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
+          <LandingPage onGetStarted={() => setIsAuthModalOpen(true)} />
         )}
       </div>
 

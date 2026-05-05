@@ -8,9 +8,15 @@ import {
   AlertCircle,
   FolderOpen,
   Trash2,
-  ChevronRight,
   Book,
-  Clock
+  Clock,
+  Sparkles,
+  Search,
+  Lock,
+  Zap,
+  FileCode,
+  FileType,
+  Info
 } from 'lucide-react';
 import { documentsAPI } from '../services/api';
 
@@ -24,9 +30,19 @@ const KnowledgeBase = ({ isOpen, onClose }) => {
   const [deletingIds, setDeletingIds] = useState(new Set());
   const [processingMessage, setProcessingMessage] = useState('');
   const [showSpinner, setShowSpinner] = useState(true);
+  const [showInfo, setShowInfo] = useState(false);
   const fileInputRef = useRef(null);
   const timerRef = useRef(null);
   const spinnerTimeoutRef = useRef(null);
+
+  // Supported file types
+  const supportedTypes = [
+    { ext: 'PDF', icon: FileText, color: 'text-red-400' },
+    { ext: 'DOC', icon: FileText, color: 'text-blue-400' },
+    { ext: 'TXT', icon: FileType, color: 'text-slate-400' },
+    { ext: 'MD', icon: FileText, color: 'text-purple-400' },
+    { ext: 'JAVA', icon: FileCode, color: 'text-orange-400' },
+  ];
 
   // Load documents when panel opens
   useEffect(() => {
@@ -187,16 +203,83 @@ const KnowledgeBase = ({ isOpen, onClose }) => {
             </div>
             <div>
               <h2 className="font-semibold text-white">Knowledge Base</h2>
-              <p className="text-xs text-slate-400">Upload documents for context</p>
+              <p className="text-xs text-slate-400">{documents.length} document{documents.length !== 1 ? 's' : ''} uploaded</p>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="p-2 text-slate-400 hover:text-white transition-colors rounded-lg hover:bg-slate-700/50"
-          >
-            <X size={20} />
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setShowInfo(!showInfo)}
+              className={`p-2 transition-colors rounded-lg ${
+                showInfo 
+                  ? 'text-violet-400 bg-violet-500/10' 
+                  : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
+              }`}
+              title="About Knowledge Base"
+            >
+              <Info size={18} />
+            </button>
+            <button
+              onClick={onClose}
+              className="p-2 text-slate-400 hover:text-white transition-colors rounded-lg hover:bg-slate-700/50"
+            >
+              <X size={20} />
+            </button>
+          </div>
         </div>
+
+        {/* Info Section (collapsible) */}
+        {showInfo && (
+          <div className="px-6 py-4 bg-violet-500/5 border-b border-violet-500/20">
+            <div className="flex items-start gap-3 mb-4">
+              <div className="w-8 h-8 rounded-lg bg-violet-500/20 flex items-center justify-center shrink-0">
+                <Sparkles size={16} className="text-violet-400" />
+              </div>
+              <div>
+                <h3 className="text-white font-medium text-sm mb-1">What is the Knowledge Base?</h3>
+                <p className="text-slate-400 text-xs leading-relaxed">
+                  Upload your Java notes, textbooks, project docs, or code files. 
+                  JavaMate will analyze and use them to give you personalized, context-aware answers.
+                </p>
+              </div>
+            </div>
+            
+            {/* Benefits */}
+            <div className="grid grid-cols-2 gap-2 mb-4">
+              <div className="flex items-center gap-2 p-2 bg-slate-800/50 rounded-lg">
+                <Search size={14} className="text-violet-400" />
+                <span className="text-xs text-slate-300">Smart Search</span>
+              </div>
+              <div className="flex items-center gap-2 p-2 bg-slate-800/50 rounded-lg">
+                <Zap size={14} className="text-amber-400" />
+                <span className="text-xs text-slate-300">Faster Answers</span>
+              </div>
+              <div className="flex items-center gap-2 p-2 bg-slate-800/50 rounded-lg">
+                <Lock size={14} className="text-emerald-400" />
+                <span className="text-xs text-slate-300">Private & Secure</span>
+              </div>
+              <div className="flex items-center gap-2 p-2 bg-slate-800/50 rounded-lg">
+                <Book size={14} className="text-cyan-400" />
+                <span className="text-xs text-slate-300">Your Context</span>
+              </div>
+            </div>
+
+            {/* Supported file types */}
+            <div>
+              <p className="text-xs text-slate-500 mb-2">Supported formats:</p>
+              <div className="flex flex-wrap gap-2">
+                {supportedTypes.map((type) => (
+                  <div 
+                    key={type.ext} 
+                    className="flex items-center gap-1.5 px-2 py-1 bg-slate-800/50 rounded-md"
+                  >
+                    <type.icon size={12} className={type.color} />
+                    <span className="text-xs text-slate-300">.{type.ext.toLowerCase()}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Upload area */}
         <div className="p-6">
@@ -228,8 +311,8 @@ const KnowledgeBase = ({ isOpen, onClose }) => {
                     <Clock size={24} className="text-violet-400" />
                   </div>
                 )}
-                <p className="text-slate-300">Uploading... {uploadProgress}%</p>
-                <div className="w-full bg-slate-700 rounded-full h-2">
+                <p className="text-slate-300">Uploading & Processing...</p>
+                <div className="w-full bg-slate-700 rounded-full h-2 overflow-hidden">
                   <div 
                     className="bg-gradient-to-r from-violet-500 to-purple-500 h-2 rounded-full transition-all duration-300"
                     style={{ width: `${uploadProgress}%` }}
@@ -241,11 +324,15 @@ const KnowledgeBase = ({ isOpen, onClose }) => {
               </div>
             ) : (
               <>
-                <div className="w-16 h-16 mx-auto rounded-2xl bg-slate-800 flex items-center justify-center mb-4">
+                <div className="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-violet-500/20 to-purple-500/20 border border-violet-500/30 flex items-center justify-center mb-4">
                   <Upload size={28} className="text-violet-400" />
                 </div>
                 <p className="text-white font-medium mb-1">Drop files here or click to upload</p>
-                <p className="text-slate-400 text-sm">PDF, DOC, TXT, MD, Java files up to 30MB</p>
+                <p className="text-slate-400 text-sm mb-3">PDF, DOC, TXT, MD, Java files up to 100MB</p>
+                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-violet-500/10 border border-violet-500/20 rounded-full">
+                  <Sparkles size={14} className="text-violet-400" />
+                  <span className="text-xs text-violet-300">AI will process your files</span>
+                </div>
               </>
             )}
           </div>
@@ -266,22 +353,40 @@ const KnowledgeBase = ({ isOpen, onClose }) => {
               <p className="text-slate-400 text-sm">Loading documents...</p>
             </div>
           ) : documents.length === 0 ? (
-            <div className="text-center py-12">
-              <FolderOpen size={48} className="mx-auto text-slate-600 mb-4" />
-              <p className="text-slate-400 text-sm">No documents uploaded yet</p>
-              <p className="text-slate-500 text-xs mt-1">Upload files to enhance AI responses</p>
+            <div className="text-center py-8">
+              <div className="w-20 h-20 mx-auto rounded-2xl bg-slate-800/50 border border-slate-700/50 flex items-center justify-center mb-4">
+                <FolderOpen size={32} className="text-slate-600" />
+              </div>
+              <p className="text-white font-medium mb-2">No documents yet</p>
+              <p className="text-slate-400 text-sm mb-4">Upload your first document to get started</p>
+              
+              {/* Benefits when empty */}
+              <div className="text-left space-y-2 max-w-xs mx-auto">
+                <div className="flex items-center gap-3 p-3 bg-slate-800/30 rounded-lg">
+                  <CheckCircle size={16} className="text-emerald-400 shrink-0" />
+                  <span className="text-slate-300 text-sm">Get answers from your notes</span>
+                </div>
+                <div className="flex items-center gap-3 p-3 bg-slate-800/30 rounded-lg">
+                  <CheckCircle size={16} className="text-emerald-400 shrink-0" />
+                  <span className="text-slate-300 text-sm">Reference your course materials</span>
+                </div>
+                <div className="flex items-center gap-3 p-3 bg-slate-800/30 rounded-lg">
+                  <CheckCircle size={16} className="text-emerald-400 shrink-0" />
+                  <span className="text-slate-300 text-sm">Analyze your Java projects</span>
+                </div>
+              </div>
             </div>
           ) : (
             <div className="space-y-3">
               <p className="text-xs text-slate-400 uppercase tracking-wider font-medium mb-3">
-                Uploaded Documents ({documents.length})
+                Your Documents ({documents.length})
               </p>
               {documents.map((doc) => (
                 <div
                   key={doc.id}
                   className="group flex items-center gap-3 p-4 bg-slate-800/50 border border-slate-700/50 rounded-xl hover:border-violet-500/30 transition-all"
                 >
-                  <div className="w-10 h-10 rounded-lg bg-slate-700 flex items-center justify-center flex-shrink-0">
+                  <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-violet-500/20 to-purple-500/20 border border-violet-500/30 flex items-center justify-center flex-shrink-0">
                     <FileText size={20} className="text-violet-400" />
                   </div>
                   <div className="flex-1 min-w-0">
@@ -289,11 +394,15 @@ const KnowledgeBase = ({ isOpen, onClose }) => {
                     <p className="text-slate-400 text-xs">{doc.size} • {doc.uploadedAt}</p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <CheckCircle size={16} className="text-emerald-400" />
+                    <div className="flex items-center gap-1 px-2 py-1 bg-emerald-500/10 rounded-full">
+                      <CheckCircle size={12} className="text-emerald-400" />
+                      <span className="text-emerald-400 text-xs">Ready</span>
+                    </div>
                     <button
                       onClick={() => removeDocument(doc.id)}
                       disabled={deletingIds.has(doc.id)}
                       className="p-1.5 text-slate-500 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-all rounded-lg hover:bg-slate-700/50 disabled:opacity-50"
+                      title="Delete document"
                     >
                       {deletingIds.has(doc.id) ? (
                         <Loader2 size={16} className="animate-spin" />
@@ -310,11 +419,12 @@ const KnowledgeBase = ({ isOpen, onClose }) => {
 
         {/* Footer tip */}
         <div className="p-4 border-t border-slate-700/50 bg-slate-800/30">
-          <div className="flex items-start gap-3 text-slate-400 text-xs">
-            <ChevronRight size={16} className="text-violet-400 flex-shrink-0 mt-0.5" />
-            <p>
-              Uploaded documents are processed and used to provide more accurate, 
-              context-aware responses to your Java questions.
+          <div className="flex items-center gap-3 text-slate-400">
+            <div className="w-8 h-8 rounded-lg bg-violet-500/10 flex items-center justify-center shrink-0">
+              <Sparkles size={14} className="text-violet-400" />
+            </div>
+            <p className="text-xs">
+              <span className="text-violet-400 font-medium">Pro tip:</span> Upload your lecture notes or textbook chapters for exam-focused answers.
             </p>
           </div>
         </div>

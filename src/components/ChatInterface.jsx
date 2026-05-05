@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { Send, Loader2, Sparkles, AlertTriangle } from 'lucide-react';
+import { Send, Loader2, Sparkles, AlertTriangle, ArrowDown, Coffee } from 'lucide-react';
 import MessageBubble from './MessageBubble';
 import { chatAPI, sessionAPI } from '../services/api';
 
@@ -14,12 +14,83 @@ const debounce = (func, delay) => {
   };
 };
 
+// Java-focused suggestion dictionary for autocomplete
+const JAVA_DICTIONARY = [
+  // Java Keywords
+  'abstract', 'assert', 'boolean', 'break', 'byte', 'case', 'catch', 'char', 'class',
+  'const', 'continue', 'default', 'double', 'else', 'enum', 'extends', 'final',
+  'finally', 'float', 'for', 'goto', 'if', 'implements', 'import', 'instanceof',
+  'int', 'interface', 'long', 'native', 'new', 'null', 'package', 'private',
+  'protected', 'public', 'return', 'short', 'static', 'strictfp', 'super', 'switch',
+  'synchronized', 'this', 'throw', 'throws', 'transient', 'try', 'void', 'volatile', 'while',
+  
+  // Common Java Classes & Types
+  'String', 'Integer', 'Boolean', 'Double', 'Float', 'Character', 'Long', 'Short', 'Byte',
+  'Object', 'Class', 'System', 'Math', 'Thread', 'Runnable', 'Exception', 'Error',
+  'ArrayList', 'LinkedList', 'HashMap', 'HashSet', 'TreeMap', 'TreeSet', 'Queue', 'Stack',
+  'List', 'Map', 'Set', 'Collection', 'Iterator', 'Comparable', 'Comparator',
+  'Optional', 'Stream', 'Collectors', 'Arrays', 'Collections', 'Objects',
+  'StringBuilder', 'StringBuffer', 'Scanner', 'Random', 'File', 'Path', 'Files',
+  'InputStream', 'OutputStream', 'Reader', 'Writer', 'BufferedReader', 'PrintWriter',
+  
+  // Java Concepts & Terms
+  'inheritance', 'polymorphism', 'encapsulation', 'abstraction', 'constructor', 'destructor',
+  'method', 'function', 'variable', 'parameter', 'argument', 'overloading', 'overriding',
+  'multithreading', 'concurrency', 'synchronization', 'deadlock', 'semaphore', 'mutex',
+  'exception', 'runtime', 'compile', 'compilation', 'debugging', 'breakpoint',
+  'garbage', 'collection', 'memory', 'heap', 'stack', 'allocation', 'deallocation',
+  'annotation', 'reflection', 'serialization', 'deserialization', 'lambda', 'functional',
+  'recursion', 'iteration', 'algorithm', 'complexity', 'performance', 'optimization',
+  'singleton', 'factory', 'observer', 'strategy', 'decorator', 'adapter', 'builder', 'prototype',
+  'dependency', 'injection', 'inversion', 'coupling', 'cohesion', 'modular',
+  
+  // Common Programming Questions
+  'difference', 'between', 'example', 'explain', 'implement', 'create', 'define', 'declare',
+  'initialize', 'instantiate', 'compare', 'convert', 'iterate', 'traverse', 'search', 'sort',
+  'reverse', 'palindrome', 'fibonacci', 'factorial', 'prime', 'binary', 'linear',
+  'array', 'matrix', 'string', 'number', 'integer', 'character', 'object', 'reference',
+  
+  // Frameworks & Tools
+  'Spring', 'SpringBoot', 'Hibernate', 'Maven', 'Gradle', 'JUnit', 'Mockito', 'TestNG',
+  'JDBC', 'JPA', 'REST', 'API', 'JSON', 'XML', 'HTTP', 'HTTPS', 'servlet', 'JSP',
+  
+  // Common Methods
+  'println', 'print', 'length', 'size', 'isEmpty', 'contains', 'indexOf', 'substring',
+  'charAt', 'equals', 'compareTo', 'toString', 'hashCode', 'clone', 'notify', 'wait',
+  'start', 'run', 'join', 'sleep', 'interrupt', 'getName', 'setName', 'getValue', 'setValue'
+];
+
+// Find best matching suggestion from dictionary
+const findSuggestion = (query) => {
+  if (!query || query.length < 2) return '';
+  
+  const lowerQuery = query.toLowerCase();
+  
+  // Find exact prefix match
+  const match = JAVA_DICTIONARY.find(word => 
+    word.toLowerCase().startsWith(lowerQuery) && word.toLowerCase() !== lowerQuery
+  );
+  
+  if (match) {
+    // Preserve case: if query starts with uppercase, capitalize suggestion
+    const isUpperCase = query[0] === query[0].toUpperCase() && query[0] !== query[0].toLowerCase();
+    const remaining = match.slice(query.length);
+    return isUpperCase && match[0] === match[0].toLowerCase() 
+      ? remaining 
+      : remaining;
+  }
+  
+  return '';
+};
+
 const ChatInterface = ({ sessionId, onMessageCountChange }) => {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
+  const [showScrollButton, setShowScrollButton] = useState(false);
   const messagesEndRef = useRef(null);
+  const messagesContainerRef = useRef(null);
   const textareaRef = useRef(null);
 
   const [suggestion, setSuggestion] = useState('');
@@ -79,30 +150,17 @@ const ChatInterface = ({ sessionId, onMessageCountChange }) => {
     });
   };
 
-  // Fetch suggestions from Datamuse API
+  // Get suggestions from local Java dictionary (instant, no API call)
   const fetchSuggestions = useCallback(
-    debounce(async (query) => {
+    debounce((query) => {
       if (!query || query.length < 2) {
         setSuggestion('');
         return;
       }
-
-      try {
-        const response = await fetch(
-          `https://api.datamuse.com/sug?s=${encodeURIComponent(query)}&max=1`
-        );
-        const data = await response.json();
-        if (data.length > 0 && data[0].word.toLowerCase().startsWith(query.toLowerCase())) {
-          // Only show the remaining part of the suggestion
-          setSuggestion(data[0].word.slice(query.length));
-        } else {
-          setSuggestion('');
-        }
-      } catch (error) {
-        console.error('Error fetching suggestions:', error);
-        setSuggestion('');
-      }
-    }, 150),
+      
+      const match = findSuggestion(query);
+      setSuggestion(match);
+    }, 50),  // Faster debounce since it's local
     []
   );
 
@@ -143,6 +201,15 @@ const ChatInterface = ({ sessionId, onMessageCountChange }) => {
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
+
+  // Track scroll position to show/hide scroll button
+  const handleScroll = useCallback(() => {
+    if (messagesContainerRef.current) {
+      const { scrollTop, scrollHeight, clientHeight } = messagesContainerRef.current;
+      const isNearBottom = scrollHeight - scrollTop - clientHeight < 100;
+      setShowScrollButton(!isNearBottom && messages.length > 0);
+    }
+  }, [messages.length]);
 
   useEffect(() => {
     scrollToBottom();
@@ -241,7 +308,11 @@ const ChatInterface = ({ sessionId, onMessageCountChange }) => {
   return (
     <div className="flex-1 flex flex-col h-full overflow-hidden">
       {/* Messages area */}
-      <div className="flex-1 overflow-y-auto p-6 space-y-6">
+      <div 
+        ref={messagesContainerRef}
+        onScroll={handleScroll}
+        className="flex-1 overflow-y-auto p-6 space-y-6 relative"
+      >
         {isLoadingHistory ? (
           <div className="h-full flex flex-col items-center justify-center">
             <Loader2 size={32} className="animate-spin text-orange-500 mb-4" />
@@ -279,8 +350,38 @@ const ChatInterface = ({ sessionId, onMessageCountChange }) => {
             {messages.map((message) => (
               <MessageBubble key={message.id} message={message} />
             ))}
+            
+            {/* Typing Indicator */}
+            {isLoading && messages.length > 0 && !messages[messages.length - 1]?.content && (
+              <div className="flex gap-4">
+                <div className="flex-shrink-0 w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 to-amber-600 flex items-center justify-center shadow-lg shadow-orange-500/20">
+                  <Coffee size={18} className="text-white" />
+                </div>
+                <div className="bg-slate-800/70 border border-slate-700/50 rounded-2xl px-4 py-3">
+                  <div className="flex items-center gap-2">
+                    <div className="flex gap-1">
+                      <span className="w-2 h-2 bg-orange-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+                      <span className="w-2 h-2 bg-orange-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+                      <span className="w-2 h-2 bg-orange-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                    </div>
+                    <span className="text-slate-400 text-sm ml-2">JavaMate is thinking...</span>
+                  </div>
+                </div>
+              </div>
+            )}
+            
             <div ref={messagesEndRef} />
           </>
+        )}
+
+        {/* Scroll to Bottom Button */}
+        {showScrollButton && (
+          <button
+            onClick={scrollToBottom}
+            className="fixed bottom-32 right-8 p-3 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-full shadow-lg shadow-black/30 transition-all hover:scale-105 z-20 group"
+          >
+            <ArrowDown size={20} className="text-slate-300 group-hover:text-orange-400" />
+          </button>
         )}
       </div>
 
