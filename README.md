@@ -1,16 +1,47 @@
-# React + Vite
+# JavaMate
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Your AI-powered Java mentor. Ask questions, get real code examples, and actually understand what's happening under the hood.
 
-Currently, two official plugins are available:
+🔗 **Live Demo:** [javamate-fe.vercel.app](https://javamate-fe.vercel.app)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+---
 
-## React Compiler
+## Why This Exists
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Java has depth — from basic OOP to gnarly concurrency patterns. I wanted an assistant that gets context, explains things clearly, and doesn't just spit out generic answers. Plus, building with streaming APIs and modern React was fun.
 
-## Expanding the ESLint configuration
+---
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Features
+
+- **AI Chat** — Ask anything Java-related. Real-time streaming responses, not loading spinners.
+- **Working Code Examples** — Syntax-highlighted, actually runnable snippets.
+- **Knowledge Base** — Upload your PDFs, notes, or `.java` files. The AI references them.
+- **Session History** — Pick up conversations where you left off.
+- **Smart Autocomplete** — Java keywords and class names suggested as you type.
+
+---
+
+## Tech Stack
+
+**Frontend:** React 19 · Vite · TailwindCSS 4  
+**Libraries:** Axios · react-markdown · Lucide icons · react-hot-toast  
+**Deployment:** Vercel
+
+Backend handles auth, sessions, and AI chat via SSE streaming (separate repo).
+
+---
+
+## Run Locally
+
+```bash
+npm install
+npm run dev
+```
+
+Optional `.env`:
+```
+VITE_API_BASE_URL=your-api-endpoint
+```
+
+
