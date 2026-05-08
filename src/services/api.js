@@ -1,6 +1,9 @@
 import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://javamate-895510939347.us-central1.run.app/mate';
+
+// Debug: log the API base URL (remove in production)
+console.log('API_BASE_URL:', API_BASE_URL);
 
 // Create axios instance
 const api = axios.create({
