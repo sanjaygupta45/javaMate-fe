@@ -5,7 +5,7 @@ import { chatAPI, sessionAPI } from '../services/api';
 
 const MAX_MESSAGES_PER_SESSION = 20;
 
-// Java-focused suggestion dictionary for autocomplete
+// Java-focused suggestion dictionary for autocomplet
 const JAVA_DICTIONARY = [
   // Java Keywords
   'abstract', 'assert', 'boolean', 'break', 'byte', 'case', 'catch', 'char', 'class',
