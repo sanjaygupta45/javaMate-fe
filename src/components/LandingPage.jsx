@@ -11,7 +11,9 @@ import {
   BookOpen,
   GraduationCap,
   ChevronRight,
-  Layers
+  Layers,
+  Terminal,
+  Cpu
 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -58,39 +60,74 @@ const LandingPage = ({ onGetStarted }) => {
   ];
 
   return (
-    <div className="flex-1 overflow-y-auto flex flex-col">
+    <div className="flex-1 overflow-y-auto flex flex-col relative">
+      {/* Animated Background Elements */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        {/* Gradient Orbs */}
+        <div className="absolute top-20 left-10 w-72 h-72 bg-orange-500/20 rounded-full blur-3xl animate-scale-pulse" />
+        <div className="absolute top-40 right-20 w-96 h-96 bg-violet-500/15 rounded-full blur-3xl animate-scale-pulse" style={{ animationDelay: '1s' }} />
+        <div className="absolute bottom-40 left-1/3 w-80 h-80 bg-cyan-500/10 rounded-full blur-3xl animate-scale-pulse" style={{ animationDelay: '2s' }} />
+        
+        {/* Floating Icons */}
+        <div className="absolute top-32 right-1/4 animate-float-slow opacity-20">
+          <Terminal size={48} className="text-orange-400" />
+        </div>
+        <div className="absolute bottom-48 left-20 animate-float-reverse opacity-15" style={{ animationDelay: '1s' }}>
+          <Cpu size={40} className="text-violet-400" />
+        </div>
+        <div className="absolute top-1/2 right-16 animate-float-slow opacity-10" style={{ animationDelay: '2s' }}>
+          <Code2 size={56} className="text-cyan-400" />
+        </div>
+        
+        {/* Grid Pattern */}
+        <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:60px_60px]" />
+      </div>
+
       {/* Hero Section */}
-      <section className="flex-1 flex items-center justify-center px-4 sm:px-6 lg:px-8 py-12">
+      <section className="flex-1 flex items-center justify-center px-4 sm:px-6 lg:px-8 py-12 relative z-10">
         <div className="max-w-6xl mx-auto">
           <div className="grid lg:grid-cols-2 gap-12 items-center">
             {/* Left Content */}
             <div className="text-center lg:text-left">
-              <div className="inline-flex items-center gap-2 px-4 py-2 bg-orange-500/10 border border-orange-500/20 rounded-full mb-6">
-                <Sparkles size={16} className="text-orange-400" />
+              {/* Badge */}
+              <div className="inline-flex items-center gap-2 px-4 py-2 glass border border-orange-500/30 rounded-full mb-6 animate-fade-in-up">
+                <div className="relative">
+                  <Sparkles size={16} className="text-orange-400" />
+                  <div className="absolute inset-0 animate-ping">
+                    <Sparkles size={16} className="text-orange-400 opacity-50" />
+                  </div>
+                </div>
                 <span className="text-orange-400 text-sm font-medium">AI-Powered Java Learning</span>
               </div>
               
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-white mb-6 leading-tight">
-                Master Java with Your
-                <span className="bg-gradient-to-r from-orange-400 to-amber-400 bg-clip-text text-transparent"> Personal AI Mentor</span>
+              {/* Main Heading */}
+              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-white mb-6 leading-tight animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
+                Master Java with
+                <span className="block mt-2 bg-gradient-to-r from-orange-400 via-amber-400 to-orange-500 bg-clip-text text-transparent animate-text-gradient">
+                  Your AI Mentor
+                </span>
               </h1>
               
-              <p className="text-lg sm:text-xl text-slate-400 mb-8 max-w-xl mx-auto lg:mx-0">
-                JavaMate is an intelligent chatbot designed to help you learn Java programming effectively. 
-                Get instant answers, understand complex concepts, and build your skills with personalized guidance.
+              {/* Description */}
+              <p className="text-lg sm:text-xl text-slate-400 mb-8 max-w-xl mx-auto lg:mx-0 leading-relaxed animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
+                From syntax basics to design patterns — get instant answers, working code examples, and explanations that actually make sense.
               </p>
               
-              <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start mb-8">
+              {/* CTA Buttons */}
+              <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start mb-8 animate-fade-in-up" style={{ animationDelay: '0.3s' }}>
                 <button
                   onClick={onGetStarted}
-                  className="px-8 py-4 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-semibold rounded-2xl transition-all shadow-xl shadow-orange-500/25 flex items-center justify-center gap-2 group"
+                  className="group relative px-8 py-4 bg-gradient-to-r from-orange-500 to-amber-500 text-white font-semibold rounded-2xl transition-all duration-300 shadow-xl shadow-orange-500/25 hover:shadow-orange-500/40 hover:scale-[1.02] overflow-hidden"
                 >
-                  Start Learning Free
-                  <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
+                  <div className="absolute inset-0 bg-gradient-to-r from-orange-600 to-amber-600 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  <span className="relative flex items-center justify-center gap-2">
+                    Start Learning Free
+                    <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
+                  </span>
                 </button>
                 <button
                   onClick={() => setIsFeatureModalOpen(true)}
-                  className="px-6 py-4 bg-slate-800/50 hover:bg-slate-700/50 text-white font-semibold rounded-2xl transition-all border border-slate-700/50 hover:border-orange-500/50 hover:shadow-lg hover:shadow-orange-500/10 flex items-center justify-center gap-2 group"
+                  className="group px-6 py-4 glass hover:bg-slate-700/50 text-white font-semibold rounded-2xl transition-all duration-300 border border-slate-700/50 hover:border-orange-500/50 hover:shadow-lg hover:shadow-orange-500/10 flex items-center justify-center gap-2"
                 >
                   <Layers size={20} className="text-orange-400" />
                   View Features
@@ -99,24 +136,22 @@ const LandingPage = ({ onGetStarted }) => {
               </div>
 
               {/* Trust Badges */}
-              <div className="flex items-center gap-6 justify-center lg:justify-start text-slate-500 text-sm">
-                <div className="flex items-center gap-2">
-                  <CheckCircle size={16} className="text-green-500" />
-                  <span>Free to Use</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <CheckCircle size={16} className="text-green-500" />
-                  <span>No Credit Card</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <CheckCircle size={16} className="text-green-500" />
-                  <span>Instant Access</span>
-                </div>
+              <div className="flex flex-wrap items-center gap-4 sm:gap-6 justify-center lg:justify-start text-slate-500 text-sm animate-fade-in-up" style={{ animationDelay: '0.4s' }}>
+                {[
+                  { text: 'Free to Use' },
+                  { text: 'No Credit Card' },
+                  { text: 'Instant Access' },
+                ].map((badge, i) => (
+                  <div key={i} className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-800/50 border border-slate-700/50">
+                    <CheckCircle size={14} className="text-emerald-400" />
+                    <span className="text-slate-400">{badge.text}</span>
+                  </div>
+                ))}
               </div>
             </div>
 
             {/* Right Illustration */}
-            <div className="hidden lg:block relative">
+            <div className="hidden lg:block relative animate-fade-in-up" style={{ animationDelay: '0.3s' }}>
               <HeroIllustration />
             </div>
           </div>
@@ -124,10 +159,10 @@ const LandingPage = ({ onGetStarted }) => {
       </section>
 
       {/* Footer */}
-      <footer className="py-8 px-4 sm:px-6 lg:px-8 border-t border-slate-800/50">
+      <footer className="py-8 px-4 sm:px-6 lg:px-8 border-t border-slate-800/50 relative z-10">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-orange-500 to-amber-600 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-orange-500 to-amber-600 flex items-center justify-center shadow-lg shadow-orange-500/20">
               <Coffee size={16} className="text-white" />
             </div>
             <span className="text-white font-semibold">JavaMate</span>
