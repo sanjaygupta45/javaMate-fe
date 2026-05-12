@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { 
   Plus, 
   MessageSquare, 
@@ -7,12 +7,15 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
-  AlertCircle
+  AlertCircle,
+  GitBranchPlus
 } from 'lucide-react';
-import { sessionAPI } from '../services/api';
 import toast from 'react-hot-toast';
+import { useChat } from '../context/ChatContext';
+import { DEFAULT_MAX_MESSAGES_PER_SESSION } from '../config/appConfig';
+import { extractApiErrorMessage } from '../services/error';
 
-const MAX_MESSAGES_PER_SESSION = 20;
+const MAX_MESSAGES_PER_SESSION = DEFAULT_MAX_MESSAGES_PER_SESSION;
 
 const ChatSidebar = ({ 
   isOpen, 
@@ -22,42 +25,15 @@ const ChatSidebar = ({
   onNewSession,
   messageCount = 0 
 }) => {
-  const [sessions, setSessions] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { sessions, isLoadingSessions, removeSession, clearAllSessions, continueFromSession } = useChat();
   const [isDeletingSession, setIsDeletingSession] = useState(null);
-
-  // Fetch sessions on mount
-  useEffect(() => {
-    fetchSessions();
-  }, []);
-
-  const fetchSessions = async () => {
-    try {
-      setIsLoading(true);
-      const data = await sessionAPI.listSessions();
-      setSessions(data);
-    } catch (error) {
-      console.error('Failed to fetch sessions:', error);
-      toast.error('Failed to load chat history');
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const [isContinuingSession, setIsContinuingSession] = useState(null);
 
   const handleNewSession = async () => {
     try {
-      const newSession = await sessionAPI.createSession();
-      onNewSession(newSession.sessionId);
-      // Add new session to the list
-      setSessions(prev => [{
-        sessionId: newSession.sessionId,
-        lastMessageAt: new Date().toISOString(),
-        messageCount: 0
-      }, ...prev]);
-      toast.success('New chat started');
+      await onNewSession();
     } catch (error) {
-      console.error('Failed to create session:', error);
-      toast.error('Failed to start new chat');
+      toast.error(extractApiErrorMessage(error, 'Failed to start new chat'));
     }
   };
 
@@ -68,18 +44,10 @@ const ChatSidebar = ({
     
     try {
       setIsDeletingSession(sessionId);
-      await sessionAPI.deleteSession(sessionId);
-      setSessions(prev => prev.filter(s => s.sessionId !== sessionId));
-      
-      // If we deleted the current session, create a new one
-      if (sessionId === currentSessionId) {
-        handleNewSession();
-      }
-      
+      await removeSession(sessionId);
       toast.success('Chat deleted');
     } catch (error) {
-      console.error('Failed to delete session:', error);
-      toast.error('Failed to delete chat');
+      toast.error(extractApiErrorMessage(error, 'Failed to delete chat'));
     } finally {
       setIsDeletingSession(null);
     }
@@ -89,16 +57,29 @@ const ChatSidebar = ({
     if (!confirm('Are you sure you want to delete all chat history?')) return;
     
     try {
-      setIsLoading(true);
-      await sessionAPI.deleteAllSessions();
-      setSessions([]);
-      handleNewSession();
+      await clearAllSessions();
       toast.success('All chats deleted');
     } catch (error) {
-      console.error('Failed to delete all sessions:', error);
-      toast.error('Failed to delete all chats');
+      toast.error(extractApiErrorMessage(error, 'Failed to delete all chats'));
+    }
+  };
+
+  const handleContinueSession = async (e, sessionId) => {
+    e.stopPropagation();
+    if (isContinuingSession || isDeletingSession) return;
+
+    try {
+      setIsContinuingSession(sessionId);
+      const result = await continueFromSession(sessionId);
+      toast.success('Session continued in a fresh chat');
+
+      if (result?.summary) {
+        toast.success('Summary context added to new session', { duration: 3000 });
+      }
+    } catch (error) {
+      toast.error(extractApiErrorMessage(error, 'Failed to continue this session'));
     } finally {
-      setIsLoading(false);
+      setIsContinuingSession(null);
     }
   };
 
@@ -194,7 +175,7 @@ const ChatSidebar = ({
 
           {/* Sessions List */}
           <div className="flex-1 overflow-y-auto p-3 space-y-1">
-            {isLoading ? (
+            {isLoadingSessions ? (
               <div className="flex items-center justify-center py-8">
                 <Loader2 size={24} className="animate-spin text-slate-400" />
               </div>
@@ -209,42 +190,57 @@ const ChatSidebar = ({
                 <button
                   key={session.sessionId}
                   onClick={() => onSessionSelect(session.sessionId)}
-                  className={`w-full flex items-center gap-3 px-3 py-3 rounded-xl text-left transition-all group ${
+                  className={`w-full flex items-center gap-3 px-3.5 py-3.5 rounded-2xl text-left transition-all group border ${
                     session.sessionId === currentSessionId
-                      ? 'bg-slate-700/70 border border-orange-500/30'
-                      : 'hover:bg-slate-800/70 border border-transparent'
+                      ? 'bg-slate-700/70 border-orange-500/30 shadow-[0_0_0_1px_rgba(251,146,60,0.15)]'
+                      : 'hover:bg-slate-800/70 border-slate-800/60 hover:border-slate-700'
                   }`}
                 >
                   <MessageSquare 
                     size={18} 
-                    className={session.sessionId === currentSessionId ? 'text-orange-400' : 'text-slate-500'} 
+                    className={session.sessionId === currentSessionId ? 'text-orange-400' : 'text-slate-500'}
                   />
-                  <div className="flex-1 min-w-0">
-                    <p className={`text-sm truncate ${
+                  <div className="flex-1 min-w-0 space-y-1">
+                    <p className={`text-[15px] leading-5 truncate font-medium ${
                       session.sessionId === currentSessionId ? 'text-white' : 'text-slate-300'
                     }`}>
-                      Chat Session
+                      {session.title || 'Untitled Chat'}
                     </p>
-                    <div className="flex items-center gap-2 text-xs text-slate-500">
+                    <div className="flex items-center gap-2 text-xs text-slate-500 whitespace-nowrap overflow-hidden">
                       <Clock size={12} />
                       <span>{formatDate(session.lastMessageAt)}</span>
                       <span>•</span>
-                      <span>{session.messageCount || 0} msgs</span>
+                      <span>{session.messageCount || 0} messages</span>
                     </div>
                   </div>
-                  
-                  {/* Delete button */}
-                  <button
-                    onClick={(e) => handleDeleteSession(e, session.sessionId)}
-                    className="p-1.5 opacity-0 group-hover:opacity-100 text-slate-500 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-all"
-                    disabled={isDeletingSession === session.sessionId}
-                  >
-                    {isDeletingSession === session.sessionId ? (
-                      <Loader2 size={14} className="animate-spin" />
-                    ) : (
-                      <Trash2 size={14} />
-                    )}
-                  </button>
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      onClick={(e) => handleContinueSession(e, session.sessionId)}
+                      className="p-1.5 text-slate-500 hover:text-emerald-400 hover:bg-emerald-500/10 rounded-lg transition-all opacity-80 hover:opacity-100"
+                      disabled={isContinuingSession === session.sessionId || isDeletingSession === session.sessionId}
+                      title="Continue from this session"
+                    >
+                      {isContinuingSession === session.sessionId ? (
+                        <Loader2 size={14} className="animate-spin" />
+                      ) : (
+                        <GitBranchPlus size={14} />
+                      )}
+                    </button>
+
+                    <button
+                      onClick={(e) => handleDeleteSession(e, session.sessionId)}
+                      className="p-1.5 text-slate-500 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-all opacity-80 hover:opacity-100"
+                      disabled={isDeletingSession === session.sessionId || isContinuingSession === session.sessionId}
+                      title="Delete chat"
+                    >
+                      {isDeletingSession === session.sessionId ? (
+                        <Loader2 size={14} className="animate-spin" />
+                      ) : (
+                        <Trash2 size={14} />
+                      )}
+                    </button>
+                  </div>
                 </button>
               ))
             )}

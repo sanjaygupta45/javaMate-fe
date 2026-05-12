@@ -3,21 +3,33 @@ import { authAPI } from '../services/api';
 
 const AuthContext = createContext(null);
 
+const isValidToken = (value) => {
+  if (typeof value !== 'string') return false;
+  const normalized = value.trim().toLowerCase();
+  return Boolean(normalized) && normalized !== 'undefined' && normalized !== 'null';
+};
+
 // Get initial auth state from localStorage
 const getInitialAuthState = () => {
   const storedToken = localStorage.getItem('token');
   const storedUser = localStorage.getItem('user');
   
-  if (storedToken && storedUser) {
+  if (isValidToken(storedToken) && storedUser) {
     try {
       return {
-        token: storedToken,
+        token: storedToken.trim(),
         user: JSON.parse(storedUser),
       };
     } catch {
       return { token: null, user: null };
     }
   }
+
+  if (storedToken && !isValidToken(storedToken)) {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+  }
+
   return { token: null, user: null };
 };
 
@@ -38,36 +50,48 @@ export const AuthProvider = ({ children }) => {
 
   const login = async (email) => {
     const response = await authAPI.login(email);
+    const token = response?.token?.trim?.() || '';
+
+    if (!isValidToken(token)) {
+      throw new Error('Login succeeded but token is missing in response.');
+    }
+
     const userData = {
       id: response.userId,
       name: response.name,
       email: response.email,
     };
     
-    localStorage.setItem('token', response.token);
+    localStorage.setItem('token', token);
     localStorage.setItem('user', JSON.stringify(userData));
     
-    setToken(response.token);
+    setToken(token);
     setUser(userData);
     
-    return response;
+    return { ...response, token };
   };
 
   const register = async (email) => {
     const response = await authAPI.register(email);
+    const token = response?.token?.trim?.() || '';
+
+    if (!isValidToken(token)) {
+      throw new Error('Registration succeeded but token is missing in response.');
+    }
+
     const userData = {
       id: response.userId,
       name: response.name,
       email: response.email,
     };
     
-    localStorage.setItem('token', response.token);
+    localStorage.setItem('token', token);
     localStorage.setItem('user', JSON.stringify(userData));
     
-    setToken(response.token);
+    setToken(token);
     setUser(userData);
     
-    return response;
+    return { ...response, token };
   };
 
   const logout = () => {

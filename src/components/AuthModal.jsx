@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { X, Mail, Loader2, Coffee, ArrowRight } from 'lucide-react';
+import { X, Mail, Loader2, ArrowRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { extractApiErrorMessage } from '../services/error';
 
 const AuthModal = ({ isOpen, onClose }) => {
   const [isLogin, setIsLogin] = useState(true);
@@ -23,7 +24,7 @@ const AuthModal = ({ isOpen, onClose }) => {
       onClose();
       setEmail('');
     } catch (err) {
-      setError(err.response?.data?.message || 'Something went wrong. Please try again.');
+      setError(extractApiErrorMessage(err, 'Something went wrong. Please try again.'));
     } finally {
       setIsLoading(false);
     }
@@ -38,7 +39,7 @@ const AuthModal = ({ isOpen, onClose }) => {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="auth-title">
       {/* Backdrop */}
       <div 
         className="absolute inset-0 bg-black/60 backdrop-blur-sm"
@@ -53,6 +54,7 @@ const AuthModal = ({ isOpen, onClose }) => {
         {/* Close button */}
         <button
           onClick={onClose}
+          aria-label="Close authentication dialog"
           className="absolute top-4 right-4 p-2 text-slate-400 hover:text-white transition-colors rounded-lg hover:bg-slate-700/50"
         >
           <X size={20} />
@@ -61,10 +63,14 @@ const AuthModal = ({ isOpen, onClose }) => {
         <div className="p-8">
           {/* Logo & Title */}
           <div className="text-center mb-8">
-            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-600 mb-4 shadow-lg shadow-orange-500/25">
-              <Coffee size={32} className="text-white" />
-            </div>
-            <h2 className="text-2xl font-bold text-white mb-2">
+            <img
+              src="/logo.svg"
+              alt="JavaMate logo"
+              width="64"
+              height="64"
+              className="mx-auto mb-4 rounded-2xl shadow-lg shadow-orange-500/25"
+            />
+            <h2 id="auth-title" className="text-2xl font-bold text-white mb-2">
               {isLogin ? 'Welcome Back' : 'Join JavaMate'}
             </h2>
             <p className="text-slate-400 text-sm">
@@ -83,6 +89,7 @@ const AuthModal = ({ isOpen, onClose }) => {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="Enter your email"
+                aria-label="Email"
                 required
                 className="w-full pl-12 pr-4 py-4 bg-slate-800/50 border border-slate-600/50 rounded-xl text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500 transition-all"
               />

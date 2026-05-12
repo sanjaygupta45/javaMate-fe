@@ -2,10 +2,17 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { Send, Loader2, Sparkles, AlertTriangle, ArrowDown, Coffee, Code2, Lightbulb, Rocket, BookOpen } from 'lucide-react';
 import MessageBubble from './MessageBubble';
 import { chatAPI, sessionAPI } from '../services/api';
+import { DEFAULT_MAX_MESSAGES_PER_SESSION } from '../config/appConfig';
+import { extractApiErrorMessage } from '../services/error';
 
-const MAX_MESSAGES_PER_SESSION = 20;
+const MAX_MESSAGES_PER_SESSION = DEFAULT_MAX_MESSAGES_PER_SESSION;
 
-const ChatInterface = ({ sessionId, onMessageCountChange }) => {
+const formatRole = (role) => {
+  if (role === 'summary') return 'system';
+  return role;
+};
+
+const ChatInterface = ({ sessionId, onMessageCountChange, onSessionResolved }) => {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -14,6 +21,7 @@ const ChatInterface = ({ sessionId, onMessageCountChange }) => {
   const messagesEndRef = useRef(null);
   const messagesContainerRef = useRef(null);
   const textareaRef = useRef(null);
+  const skipNextHistoryLoadForSessionRef = useRef(null);
 
   // Calculate message count (only count user messages for the limit)
   const userMessageCount = messages.filter(m => m.role === 'user').length;
@@ -45,6 +53,11 @@ const ChatInterface = ({ sessionId, onMessageCountChange }) => {
   // Load session messages when sessionId changes
   useEffect(() => {
     const loadMessages = async (sid) => {
+      if (skipNextHistoryLoadForSessionRef.current === sid && messages.length > 0) {
+        skipNextHistoryLoadForSessionRef.current = null;
+        return;
+      }
+
       try {
         setIsLoadingHistory(true);
         const data = await sessionAPI.getSessionMessages(sid);
@@ -52,11 +65,11 @@ const ChatInterface = ({ sessionId, onMessageCountChange }) => {
         // Transform backend messages to frontend format
         const formattedMessages = data.map((msg, index) => ({
           id: msg.messageId || `${sid}-${index}`,
-          role: msg.role?.toLowerCase() || 'user',
+          role: formatRole(msg.role?.toLowerCase() || 'user'),
           content: msg.content,
           timestamp: formatTimestamp(msg.createdAt),
           isStreaming: false,
-        }));
+        })).filter((msg) => msg.role !== 'system' || msg.content);
         
         setMessages(formattedMessages);
       } catch (error) {
@@ -72,7 +85,7 @@ const ChatInterface = ({ sessionId, onMessageCountChange }) => {
     } else {
       setMessages([]);
     }
-  }, [sessionId, formatTimestamp]);
+  }, [sessionId, formatTimestamp, messages.length]);
 
   const handleInputChange = (e) => {
     setInput(e.target.value);
@@ -120,7 +133,8 @@ const ChatInterface = ({ sessionId, onMessageCountChange }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!input.trim() || isLoading || isAtLimit || !sessionId) return;
+    if (!input.trim() || isLoading || isAtLimit) return;
+    const activeSessionId = sessionId || null;
 
     const userMessage = {
       id: Date.now(),
@@ -133,55 +147,46 @@ const ChatInterface = ({ sessionId, onMessageCountChange }) => {
     setInput('');
     setIsLoading(true);
 
-    // Add placeholder for assistant response
-    const assistantMessageId = Date.now() + 1;
-    const assistantMessage = {
-      id: assistantMessageId,
-      role: 'assistant',
-      content: '',
-      timestamp: formatTime(),
-      isStreaming: true,
-    };
-    setMessages(prev => [...prev, assistantMessage]);
+    try {
+      const response = await chatAPI.sendMessage(userMessage.content, activeSessionId);
 
-    // Use streaming API with sessionId
-    await chatAPI.sendMessageStream(
-      userMessage.content,
-      sessionId,
-      // onChunk
-      (chunk) => {
-        setMessages(prev => 
-          prev.map(msg => 
-            msg.id === assistantMessageId 
-              ? { ...msg, content: msg.content + chunk }
-              : msg
-          )
-        );
-      },
-      // onComplete
-      () => {
-        setMessages(prev => 
-          prev.map(msg => 
-            msg.id === assistantMessageId 
-              ? { ...msg, isStreaming: false }
-              : msg
-          )
-        );
-        setIsLoading(false);
-      },
-      // onError
-      (error) => {
-        console.error('Stream error:', error);
-        setMessages(prev => 
-          prev.map(msg => 
-            msg.id === assistantMessageId 
-              ? { ...msg, content: 'Sorry, something went wrong. Please try again.', isStreaming: false }
-              : msg
-          )
-        );
-        setIsLoading(false);
+      const resolvedSessionId = response.sessionId || activeSessionId;
+      if (resolvedSessionId && onSessionResolved) {
+        // Prevent immediate redundant history fetch after first message creates a new session.
+        skipNextHistoryLoadForSessionRef.current = resolvedSessionId;
+        onSessionResolved({
+          sessionId: resolvedSessionId,
+          sessionTitle: response.sessionTitle || '',
+          messageCount: userMessageCount + 1,
+        });
       }
-    );
+
+      const assistantMessage = {
+        id: Date.now() + 1,
+        role: 'assistant',
+        content: response.chatResponse || 'No response received.',
+        timestamp: formatTime(),
+        isStreaming: false,
+        sources: Array.isArray(response.sources) ? response.sources : [],
+        citations: Array.isArray(response.citations) ? response.citations : [],
+      };
+
+      setMessages((prev) => [...prev, assistantMessage]);
+    } catch (error) {
+      const errMsg = extractApiErrorMessage(error, 'Sorry, something went wrong. Please try again.');
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: Date.now() + 1,
+          role: 'assistant',
+          content: errMsg,
+          timestamp: formatTime(),
+          isStreaming: false,
+        },
+      ]);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const suggestedQuestions = [

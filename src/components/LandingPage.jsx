@@ -1,5 +1,4 @@
 import { 
-  Coffee, 
   Sparkles,
   ArrowRight,
   CheckCircle,
@@ -162,9 +161,13 @@ const LandingPage = ({ onGetStarted }) => {
       <footer className="py-8 px-4 sm:px-6 lg:px-8 border-t border-slate-800/50 relative z-10">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-orange-500 to-amber-600 flex items-center justify-center shadow-lg shadow-orange-500/20">
-              <Coffee size={16} className="text-white" />
-            </div>
+            <img
+              src="/logo.svg"
+              alt="JavaMate logo"
+              width="32"
+              height="32"
+              className="rounded-lg shadow-lg shadow-orange-500/20"
+            />
             <span className="text-white font-semibold">JavaMate</span>
           </div>
           <p className="text-slate-500 text-sm">

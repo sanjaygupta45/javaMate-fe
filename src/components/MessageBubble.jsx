@@ -35,7 +35,10 @@ const CodeBlock = ({ children, className }) => {
 const MessageBubble = ({ message }) => {
   const [copied, setCopied] = useState(false);
   const [feedback, setFeedback] = useState(null); // 'like' | 'dislike' | null
+  const [showSources, setShowSources] = useState(false);
+  const [showCitations, setShowCitations] = useState(false);
   const isAssistant = message.role === 'assistant';
+  const hasMeta = Boolean(message.meta || message.sources?.length || message.citations?.length);
 
   const handleCopy = async () => {
     await navigator.clipboard.writeText(message.content);
@@ -159,6 +162,77 @@ const MessageBubble = ({ message }) => {
             <span className="inline-block w-2 h-4 bg-orange-400 rounded-sm animate-pulse ml-1" />
           )}
         </div>
+
+        {isAssistant && hasMeta && (
+          <div className="mt-2 space-y-2 text-xs">
+            {message.meta?.route && (
+              <div className="rounded-lg border border-slate-700/60 bg-slate-900/40 px-3 py-2 text-slate-300">
+                <span className="text-slate-400">Route:</span>{' '}
+                {message.meta.route.agents?.join(', ') || 'N/A'}
+                {message.meta.route.reason ? ` · ${message.meta.route.reason}` : ''}
+              </div>
+            )}
+
+            {message.meta?.tools?.length > 0 && (
+              <div className="rounded-lg border border-slate-700/60 bg-slate-900/40 px-3 py-2 text-slate-300">
+                <span className="text-slate-400">Tools:</span>{' '}
+                {message.meta.tools.map((tool) => tool.name).join(', ')}
+              </div>
+            )}
+
+            {message.meta?.critiques?.length > 0 && (
+              <div className="rounded-lg border border-slate-700/60 bg-slate-900/40 px-3 py-2 text-slate-300">
+                <span className="text-slate-400">Critique cycles:</span> {message.meta.critiques.length}
+              </div>
+            )}
+
+            {Array.isArray(message.sources) && message.sources.length > 0 && (
+              <div className="rounded-lg border border-cyan-500/20 bg-cyan-500/5 px-3 py-2 text-cyan-100">
+                <button
+                  onClick={() => setShowSources((prev) => !prev)}
+                  className="font-medium text-cyan-200 hover:text-cyan-100"
+                >
+                  Sources ({message.sources.length}) {showSources ? '▲' : '▼'}
+                </button>
+                {showSources && (
+                  <div className="mt-2 space-y-1">
+                    {message.sources.map((source, index) => (
+                      <a
+                        key={`${source.url}-${index}`}
+                        href={source.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="block truncate text-cyan-300 hover:text-cyan-200 underline"
+                      >
+                        {source.title || source.url}
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {Array.isArray(message.citations) && message.citations.length > 0 && (
+              <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2 text-amber-100">
+                <button
+                  onClick={() => setShowCitations((prev) => !prev)}
+                  className="font-medium text-amber-200 hover:text-amber-100"
+                >
+                  Knowledge citations ({message.citations.length}) {showCitations ? '▲' : '▼'}
+                </button>
+                {showCitations && (
+                  <div className="mt-2 space-y-1">
+                    {message.citations.map((citation, index) => (
+                      <p key={`${citation.documentId}-${index}`} className="text-amber-200">
+                        {citation.snippet || citation.documentId}
+                      </p>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
         
         {/* Footer: Timestamp + Feedback */}
         <div className={`flex items-center gap-3 mt-1.5 ${isAssistant ? '' : 'justify-end'}`}>

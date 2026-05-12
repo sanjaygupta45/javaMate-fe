@@ -1,4 +1,12 @@
 import axios from 'axios';
+import {
+  normalizeAuthResponse,
+  normalizeChatResponse,
+  normalizeDocument,
+  normalizeIngestionResult,
+  normalizeMessage,
+  normalizeSession,
+} from './contracts';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://javamate-895510939347.us-central1.run.app/mate';
 
@@ -16,9 +24,12 @@ const api = axios.create({
 // Request interceptor to add auth token
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('token');
+    const storedToken = localStorage.getItem('token');
+    const token = typeof storedToken === 'string' ? storedToken.trim() : '';
     if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
+      config.headers.Authorization = token.startsWith('Bearer ')
+        ? token
+        : `Bearer ${token}`;
     }
     return config;
   },
@@ -44,59 +55,59 @@ api.interceptors.response.use(
 export const authAPI = {
   register: async (email) => {
     const response = await api.post('/auth/register', { email });
-    return response.data;
+    return normalizeAuthResponse(response.data);
   },
 
   login: async (email) => {
     const response = await api.post('/auth/login', { email });
-    return response.data;
+    return normalizeAuthResponse(response.data);
   },
 };
 
-// Helper function to extract content from SSE event with JSON ChatChunk
-const extractChunkFromSSE = (event) => {
-  const lines = event.split('\n');
-  
+const parseSSEEvent = (rawEvent) => {
+  const lines = rawEvent.split('\n');
+  let eventName = 'message';
+  const dataLines = [];
+
   for (const line of lines) {
-    // Skip empty lines and comments
     if (!line || line.startsWith(':')) continue;
-    
+
+    if (line.startsWith('event:')) {
+      eventName = line.slice(6).trim() || 'message';
+      continue;
+    }
+
     if (line.startsWith('data:')) {
-      // Extract data after 'data:' - handle both 'data: ' and 'data:'
-      const jsonStr = line.startsWith('data: ') 
-        ? line.slice(6)
-        : line.slice(5);
-      
-      if (!jsonStr || jsonStr === '[DONE]') continue;
-      
-      try {
-        // Parse the JSON ChatChunk object
-        const chatChunk = JSON.parse(jsonStr);
-        // Return the content which preserves all whitespace
-        if (chatChunk && chatChunk.content !== undefined) {
-          return chatChunk.content;
-        }
-      } catch {
-        // If JSON parsing fails, return raw data (fallback)
-        console.warn('Failed to parse SSE data as JSON:', jsonStr);
-        return jsonStr;
-      }
+      dataLines.push(line.slice(5).trimStart());
     }
   }
-  
-  return null;
+
+  const dataStr = dataLines.join('\n');
+  if (!dataStr || dataStr === '[DONE]') {
+    return null;
+  }
+
+  try {
+    const payload = JSON.parse(dataStr);
+    return { event: eventName, payload };
+  } catch {
+    return { event: eventName, payload: { raw: dataStr } };
+  }
 };
 
 // Chat API
 export const chatAPI = {
-  // Non-streaming text query
   sendMessage: async (query, sessionId) => {
     const response = await api.post('/chat/text', { query, sessionId });
-    return response.data;
+    return normalizeChatResponse(response.data);
   },
 
-  // Streaming text query - returns EventSource-like readable stream
-  sendMessageStream: async (query, sessionId, onChunk, onComplete, onError) => {
+  // Streaming endpoint with typed event callbacks.
+  sendMessageStream: async (
+    query,
+    sessionId,
+    { onToken, onEvent, onComplete, onError } = {}
+  ) => {
     try {
       const token = localStorage.getItem('token');
       const response = await fetch(`${API_BASE_URL}/chat/stream`, {
@@ -109,7 +120,14 @@ export const chatAPI = {
       });
 
       if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
+        let errorMessage = `HTTP error! status: ${response.status}`;
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData?.message || errorData?.messages?.[0] || errorMessage;
+        } catch {
+          // Keep fallback message
+        }
+        throw new Error(errorMessage);
       }
 
       const reader = response.body.getReader();
@@ -120,76 +138,98 @@ export const chatAPI = {
         const { done, value } = await reader.read();
         
         if (done) {
-          // Process any remaining buffer content
           if (buffer.trim()) {
-            const chunk = extractChunkFromSSE(buffer);
-            if (chunk !== null) {
-              onChunk(chunk);
+            const parsed = parseSSEEvent(buffer);
+            if (parsed) {
+              if (onEvent) {
+                onEvent(parsed);
+              }
+              if (parsed.event === 'token' && onToken) {
+                const tokenContent = parsed.payload?.content ?? '';
+                onToken(tokenContent);
+              }
             }
           }
-          onComplete();
+          if (onComplete) {
+            onComplete();
+          }
           break;
         }
 
         // Decode without trimming to preserve whitespace
         buffer += decoder.decode(value, { stream: true });
-        
-        // SSE events are separated by double newlines
+
         const events = buffer.split('\n\n');
-        // Keep the last incomplete event in buffer
         buffer = events.pop() || '';
 
-        for (const event of events) {
-          if (!event.trim()) continue;
-          
-          const chunk = extractChunkFromSSE(event);
-          if (chunk !== null) {
-            onChunk(chunk);
+        for (const rawEvent of events) {
+          if (!rawEvent.trim()) continue;
+
+          const parsed = parseSSEEvent(rawEvent);
+          if (!parsed) continue;
+
+          if (onEvent) {
+            onEvent(parsed);
+          }
+
+          if (parsed.event === 'token' && onToken) {
+            const tokenContent = parsed.payload?.content ?? '';
+            onToken(tokenContent);
           }
         }
       }
     } catch (error) {
-      onError(error);
+      if (onError) {
+        onError(error);
+      }
     }
   },
 };
 
 // Chat Sessions API
 export const sessionAPI = {
-  // Get all sessions for current user
   listSessions: async () => {
     const response = await api.get('/chat/sessions');
-    return response.data;
+    return Array.isArray(response.data)
+      ? response.data.map(normalizeSession)
+      : [];
   },
 
-  // Get messages for a specific session
   getSessionMessages: async (sessionId) => {
     const response = await api.get(`/chat/sessions/${sessionId}/messages`);
-    return response.data;
+    return Array.isArray(response.data)
+      ? response.data.map(normalizeMessage)
+      : [];
   },
 
-  // Create new session
+  getSession: async (sessionId) => {
+    const response = await api.get(`/chat/sessions/${sessionId}`);
+    return normalizeSession(response.data);
+  },
+
   createSession: async () => {
     const response = await api.post('/chat/sessions/new');
-    return response.data;
+    return normalizeSession(response.data);
   },
 
-  // Delete a specific session
   deleteSession: async (sessionId) => {
     const response = await api.delete(`/chat/sessions/${sessionId}`);
     return response.data;
   },
 
-  // Delete all sessions
   deleteAllSessions: async () => {
     const response = await api.delete('/chat/sessions');
+    return response.data;
+  },
+
+  continueSession: async (previousSessionId) => {
+    const response = await api.post('/chat/sessions/continue', { previousSessionId });
     return response.data;
   },
 };
 
 // Documents API
 export const documentsAPI = {
-  // Upload a document
   upload: async (file, onProgress) => {
     const formData = new FormData();
     formData.append('file', file);
@@ -207,22 +247,21 @@ export const documentsAPI = {
         }
       },
     });
-    return response.data;
+    return normalizeIngestionResult(response.data);
   },
 
-  // Get all user documents
   getDocuments: async () => {
     const response = await api.get('/documents');
-    return response.data;
+    return Array.isArray(response.data)
+      ? response.data.map(normalizeDocument)
+      : [];
   },
 
-  // Get a specific document by ID
   getDocumentById: async (documentId) => {
     const response = await api.get(`/documents/${documentId}`);
-    return response.data;
+    return normalizeDocument(response.data);
   },
 
-  // Delete a document by ID
   deleteDocument: async (documentId) => {
     await api.delete(`/documents/${documentId}`);
   },

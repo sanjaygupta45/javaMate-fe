@@ -1,77 +1,62 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { ChatProvider, useChat } from './context/ChatContext';
 import Header from './components/Header';
 import ChatInterface from './components/ChatInterface';
 import ChatSidebar from './components/ChatSidebar';
 import KnowledgeBase from './components/KnowledgeBase';
 import AuthModal from './components/AuthModal';
 import LandingPage from './components/LandingPage';
-import { sessionAPI } from './services/api';
 
 const AppContent = () => {
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isKnowledgeBaseOpen, setIsKnowledgeBaseOpen] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
-  const [sessionId, setSessionId] = useState(null);
-  const [messageCount, setMessageCount] = useState(0);
   const { isAuthenticated, isLoading } = useAuth();
+  const {
+    sessionId,
+    messageCount,
+    initializeChat,
+    selectSession,
+    setMessageCount,
+    startNewSession,
+    upsertSessionFromResponse,
+    resetChat,
+  } = useChat();
 
-  const initializeSession = useCallback(async () => {
-    try {
-      // Try to get existing sessions first
-      const sessions = await sessionAPI.listSessions();
-      if (sessions && sessions.length > 0) {
-        // Use the most recent session
-        setSessionId(sessions[0].sessionId);
-        setMessageCount(sessions[0].messageCount || 0);
-      } else {
-        // Create a new session
-        const newSession = await sessionAPI.createSession();
-        setSessionId(newSession.sessionId);
-        setMessageCount(0);
-      }
-    } catch (error) {
-      console.error('Failed to initialize session:', error);
-      // Create a new session as fallback
-      try {
-        const newSession = await sessionAPI.createSession();
-        setSessionId(newSession.sessionId);
-        setMessageCount(0);
-      } catch (e) {
-        console.error('Failed to create fallback session:', e);
-      }
-    }
-  }, []);
-
-  // Initialize session when user is authenticated
   useEffect(() => {
     if (isAuthenticated && !sessionId) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- Async initialization is intentional
-      initializeSession();
+      initializeChat();
     }
     if (!isAuthenticated) {
-      setSessionId(null);
-      setMessageCount(0);
+      resetChat();
     }
-  }, [isAuthenticated, sessionId, initializeSession]);
+  }, [initializeChat, isAuthenticated, resetChat, sessionId]);
 
   const handleSessionSelect = async (selectedSessionId) => {
-    setSessionId(selectedSessionId);
+    selectSession(selectedSessionId);
     // Close sidebar on mobile after selection
     if (window.innerWidth < 1024) {
       setIsSidebarOpen(false);
     }
   };
 
-  const handleNewSession = (newSessionId) => {
-    setSessionId(newSessionId);
-    setMessageCount(0);
+  const handleNewSession = async () => {
+    startNewSession();
   };
+
+  const handleSessionResolved = useCallback(({ sessionId: resolvedSessionId, sessionTitle, messageCount: nextMessageCount }) => {
+    upsertSessionFromResponse({
+      sessionId: resolvedSessionId,
+      sessionTitle,
+      messageCount: nextMessageCount,
+    });
+  }, [upsertSessionFromResponse]);
 
   const handleMessageCountChange = useCallback((count) => {
     setMessageCount(count);
-  }, []);
+  }, [setMessageCount]);
 
   if (isLoading) {
     return (
@@ -120,6 +105,7 @@ const AppContent = () => {
               <ChatInterface 
                 sessionId={sessionId}
                 onMessageCountChange={handleMessageCountChange}
+                onSessionResolved={handleSessionResolved}
               />
             </div>
           </div>
@@ -157,30 +143,32 @@ const AppContent = () => {
 const App = () => {
   return (
     <AuthProvider>
-      <Toaster
-        position="top-center"
-        toastOptions={{
-          duration: 4000,
-          style: {
-            background: '#1e293b',
-            color: '#fff',
-            border: '1px solid #334155',
-          },
-          success: {
-            iconTheme: {
-              primary: '#10b981',
-              secondary: '#fff',
+      <ChatProvider>
+        <Toaster
+          position="top-center"
+          toastOptions={{
+            duration: 4000,
+            style: {
+              background: '#1e293b',
+              color: '#fff',
+              border: '1px solid #334155',
             },
-          },
-          error: {
-            iconTheme: {
-              primary: '#ef4444',
-              secondary: '#fff',
+            success: {
+              iconTheme: {
+                primary: '#10b981',
+                secondary: '#fff',
+              },
             },
-          },
-        }}
-      />
-      <AppContent />
+            error: {
+              iconTheme: {
+                primary: '#ef4444',
+                secondary: '#fff',
+              },
+            },
+          }}
+        />
+        <AppContent />
+      </ChatProvider>
     </AuthProvider>
   );
 };

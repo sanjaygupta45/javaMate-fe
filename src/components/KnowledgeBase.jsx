@@ -19,6 +19,8 @@ import {
   Info
 } from 'lucide-react';
 import { documentsAPI } from '../services/api';
+import { MAX_DOCUMENTS_PER_USER } from '../config/appConfig';
+import { extractApiErrorMessage } from '../services/error';
 
 const KnowledgeBase = ({ isOpen, onClose }) => {
   const [documents, setDocuments] = useState([]);
@@ -31,6 +33,7 @@ const KnowledgeBase = ({ isOpen, onClose }) => {
   const [processingMessage, setProcessingMessage] = useState('');
   const [showSpinner, setShowSpinner] = useState(true);
   const [showInfo, setShowInfo] = useState(false);
+  const [uploadJobs, setUploadJobs] = useState([]);
   const fileInputRef = useRef(null);
   const timerRef = useRef(null);
   const spinnerTimeoutRef = useRef(null);
@@ -72,6 +75,18 @@ const KnowledgeBase = ({ isOpen, onClose }) => {
 
 
 
+  const refreshDocuments = async () => {
+    const docs = await documentsAPI.getDocuments();
+    setDocuments(docs.map(doc => ({
+      id: doc.documentId,
+      name: doc.fileName,
+      size: formatFileSize(doc.size),
+      uploadedAt: doc.uploadedAt ? new Date(doc.uploadedAt).toLocaleDateString() : 'Unknown',
+      contentType: doc.contentType,
+      status: 'processed',
+    })));
+  };
+
   const handleFileSelect = async (files) => {
     if (!files || files.length === 0) return;
     
@@ -90,6 +105,15 @@ const KnowledgeBase = ({ isOpen, onClose }) => {
     setUploadProgress(0);
     setShowSpinner(true);
     setProcessingMessage('');
+    const tempJobId = `${Date.now()}-${file.name}`;
+    setUploadJobs((prev) => [
+      {
+        id: tempJobId,
+        fileName: file.name,
+        stage: 'uploading',
+      },
+      ...prev,
+    ]);
 
     // Calculate estimated time based on backend processing:
     // ~100 chunks per MB, batch size 10, 2 sec delay between batches
@@ -121,23 +145,26 @@ const KnowledgeBase = ({ isOpen, onClose }) => {
     try {
       const result = await documentsAPI.upload(file, (progress) => {
         setUploadProgress(progress);
+        if (progress >= 100) {
+          setUploadJobs((prev) => prev.map((job) =>
+            job.id === tempJobId ? { ...job, stage: 'indexing' } : job
+          ));
+        }
       });
 
-      // Map API response to document structure
-      setDocuments(prev => [
-        ...prev,
-        {
-          id: result.documentId,
-          name: result.fileName,
-          size: formatFileSize(result.size),
-          uploadedAt: new Date(result.uploadedAt).toLocaleDateString(),
-          contentType: result.contentType,
-          status: 'processed',
-        }
-      ]);
+      setUploadJobs((prev) => prev.map((job) =>
+        job.id === tempJobId
+          ? { ...job, stage: 'ready', documentId: result.documentId }
+          : job
+      ));
+
+      await refreshDocuments();
     } catch (error) {
-      const errorMsg = error.response?.data?.message || 'Failed to upload file';
+      const errorMsg = extractApiErrorMessage(error, 'Failed to upload file');
       setUploadError(errorMsg);
+      setUploadJobs((prev) => prev.map((job) =>
+        job.id === tempJobId ? { ...job, stage: 'failed', error: errorMsg } : job
+      ));
     } finally {
       // Clear all timers and reset state
       if (timerRef.current) clearInterval(timerRef.current);
@@ -180,7 +207,7 @@ const KnowledgeBase = ({ isOpen, onClose }) => {
       setDocuments(prev => prev.filter(doc => doc.id !== id));
     } catch (error) {
       console.error('Failed to delete document:', error);
-      setUploadError('Failed to delete document');
+      setUploadError(extractApiErrorMessage(error, 'Failed to delete document'));
     } finally {
       setDeletingIds(prev => {
         const newSet = new Set(prev);
@@ -205,7 +232,9 @@ const KnowledgeBase = ({ isOpen, onClose }) => {
             </div>
             <div>
               <h2 className="font-semibold text-white">Knowledge Base</h2>
-              <p className="text-xs text-slate-400">{documents.length} document{documents.length !== 1 ? 's' : ''} uploaded</p>
+              <p className="text-xs text-slate-400">
+                {documents.length}/{MAX_DOCUMENTS_PER_USER} documents used
+              </p>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -228,6 +257,20 @@ const KnowledgeBase = ({ isOpen, onClose }) => {
             </button>
           </div>
         </div>
+
+        {uploadJobs.length > 0 && (
+          <div className="px-6 pb-2 space-y-2">
+            {uploadJobs.slice(0, 3).map((job) => (
+              <div key={job.id} className="rounded-lg border border-slate-700/50 bg-slate-800/40 p-2 text-xs text-slate-300">
+                <p className="truncate">{job.fileName}</p>
+                <p className="text-slate-400 mt-1">
+                  Stage: {job.stage}
+                  {job.error ? ` · ${job.error}` : ''}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
 
         {/* Info Section (collapsible) */}
         {showInfo && (
@@ -290,6 +333,15 @@ const KnowledgeBase = ({ isOpen, onClose }) => {
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
             onClick={() => fileInputRef.current?.click()}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                fileInputRef.current?.click();
+              }
+            }}
+            role="button"
+            tabIndex={0}
+            aria-label="Upload document"
             className={`relative border-2 border-dashed rounded-2xl p-8 text-center cursor-pointer transition-all duration-200 ${
               dragOver
                 ? 'border-violet-500 bg-violet-500/10'
