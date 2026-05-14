@@ -101,17 +101,8 @@ export const ChatProvider = ({ children }) => {
   }, [state.sessions]);
 
   const initializeChat = useCallback(async () => {
-    if (state.sessionId) return;
-
-    const sessions = await refreshSessions();
-    if (sessions.length > 0) {
-      dispatch({ type: 'SET_ACTIVE_SESSION', payload: sessions[0].sessionId });
-      dispatch({ type: 'SET_MESSAGE_COUNT', payload: sessions[0].messageCount || 0 });
-    } else {
-      dispatch({ type: 'SET_ACTIVE_SESSION', payload: null });
-      dispatch({ type: 'SET_MESSAGE_COUNT', payload: 0 });
-    }
-  }, [refreshSessions, state.sessionId]);
+    await refreshSessions();
+  }, [refreshSessions]);
 
   const selectSession = useCallback((sessionId) => {
     dispatch({ type: 'SET_ACTIVE_SESSION', payload: sessionId });
@@ -136,26 +127,21 @@ export const ChatProvider = ({ children }) => {
 
   const removeSession = useCallback(async (sessionId) => {
     await sessionAPI.deleteSession(sessionId);
-    const remaining = state.sessions.filter((session) => session.sessionId !== sessionId);
-    dispatch({ type: 'SET_SESSIONS', payload: remaining });
 
     if (state.sessionId === sessionId) {
-      if (remaining.length > 0) {
-        dispatch({ type: 'SET_ACTIVE_SESSION', payload: remaining[0].sessionId });
-        dispatch({ type: 'SET_MESSAGE_COUNT', payload: remaining[0].messageCount || 0 });
-      } else {
-        dispatch({ type: 'SET_ACTIVE_SESSION', payload: null });
-        dispatch({ type: 'SET_MESSAGE_COUNT', payload: 0 });
-      }
+      dispatch({ type: 'SET_ACTIVE_SESSION', payload: null });
+      dispatch({ type: 'SET_MESSAGE_COUNT', payload: 0 });
     }
-  }, [state.sessionId, state.sessions]);
+
+    await refreshSessions();
+  }, [state.sessionId, refreshSessions]);
 
   const clearAllSessions = useCallback(async () => {
     await sessionAPI.deleteAllSessions();
-    dispatch({ type: 'SET_SESSIONS', payload: [] });
     dispatch({ type: 'SET_ACTIVE_SESSION', payload: null });
     dispatch({ type: 'SET_MESSAGE_COUNT', payload: 0 });
-  }, []);
+    await refreshSessions();
+  }, [refreshSessions]);
 
   const continueFromSession = useCallback(async (previousSessionId) => {
     const result = await sessionAPI.continueSession(previousSessionId);

@@ -26,13 +26,13 @@ const AppContent = () => {
   } = useChat();
 
   useEffect(() => {
-    if (isAuthenticated && !sessionId) {
+    if (isAuthenticated) {
       initializeChat();
     }
     if (!isAuthenticated) {
       resetChat();
     }
-  }, [initializeChat, isAuthenticated, resetChat, sessionId]);
+  }, [initializeChat, isAuthenticated, resetChat]);
 
   const handleSessionSelect = async (selectedSessionId) => {
     selectSession(selectedSessionId);

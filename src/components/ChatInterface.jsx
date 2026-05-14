@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { Send, Loader2, Sparkles, AlertTriangle, ArrowDown, Coffee, Code2, Lightbulb, Rocket, BookOpen } from 'lucide-react';
+import { Send, Sparkles, AlertTriangle, ArrowDown, Coffee, Code2, Lightbulb, Rocket, BookOpen, Loader2 } from 'lucide-react';
 import MessageBubble from './MessageBubble';
 import { chatAPI, sessionAPI } from '../services/api';
 import { DEFAULT_MAX_MESSAGES_PER_SESSION } from '../config/appConfig';
@@ -53,7 +53,7 @@ const ChatInterface = ({ sessionId, onMessageCountChange, onSessionResolved }) =
   // Load session messages when sessionId changes
   useEffect(() => {
     const loadMessages = async (sid) => {
-      if (skipNextHistoryLoadForSessionRef.current === sid && messages.length > 0) {
+      if (skipNextHistoryLoadForSessionRef.current === sid) {
         skipNextHistoryLoadForSessionRef.current = null;
         return;
       }
@@ -85,7 +85,7 @@ const ChatInterface = ({ sessionId, onMessageCountChange, onSessionResolved }) =
     } else {
       setMessages([]);
     }
-  }, [sessionId, formatTimestamp, messages.length]);
+  }, [sessionId, formatTimestamp]);
 
   const handleInputChange = (e) => {
     setInput(e.target.value);
@@ -260,7 +260,7 @@ const ChatInterface = ({ sessionId, onMessageCountChange, onSessionResolved }) =
             ))}
             
             {/* Typing Indicator */}
-            {isLoading && messages.length > 0 && !messages[messages.length - 1]?.content && (
+            {isLoading && (
               <div className="flex gap-4 animate-message-enter">
                 <div className="flex-shrink-0 w-10 h-10 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-600 flex items-center justify-center shadow-lg shadow-orange-500/20">
                   <Coffee size={20} className="text-white" />
@@ -327,11 +327,7 @@ const ChatInterface = ({ sessionId, onMessageCountChange, onSessionResolved }) =
               disabled={!input.trim() || isLoading || isAtLimit}
               className="m-2 p-3 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 disabled:from-slate-700 disabled:to-slate-700 rounded-xl text-white transition-all duration-300 disabled:opacity-40 disabled:cursor-not-allowed shadow-lg shadow-orange-500/25 disabled:shadow-none hover:shadow-orange-500/40 hover:scale-105 active:scale-95"
             >
-              {isLoading ? (
-                <Loader2 size={20} className="animate-spin" />
-              ) : (
-                <Send size={20} />
-              )}
+              <Send size={20} />
             </button>
           </div>
           {!isAtLimit && (

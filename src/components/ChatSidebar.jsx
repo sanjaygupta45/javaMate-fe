@@ -8,7 +8,8 @@ import {
   ChevronRight,
   Clock,
   AlertCircle,
-  GitBranchPlus
+  GitBranchPlus,
+  AlertTriangle
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useChat } from '../context/ChatContext';
@@ -28,6 +29,7 @@ const ChatSidebar = ({
   const { sessions, isLoadingSessions, removeSession, clearAllSessions, continueFromSession } = useChat();
   const [isDeletingSession, setIsDeletingSession] = useState(null);
   const [isContinuingSession, setIsContinuingSession] = useState(null);
+  const [confirmDialog, setConfirmDialog] = useState(null); // { type: 'single' | 'all', sessionId?: string, title?: string }
 
   const handleNewSession = async () => {
     try {
@@ -37,30 +39,40 @@ const ChatSidebar = ({
     }
   };
 
-  const handleDeleteSession = async (e, sessionId) => {
+  const handleDeleteSession = (e, sessionId) => {
     e.stopPropagation();
-    
     if (isDeletingSession) return;
-    
-    try {
-      setIsDeletingSession(sessionId);
-      await removeSession(sessionId);
-      toast.success('Chat deleted');
-    } catch (error) {
-      toast.error(extractApiErrorMessage(error, 'Failed to delete chat'));
-    } finally {
-      setIsDeletingSession(null);
-    }
+    const session = sessions.find((s) => s.sessionId === sessionId);
+    setConfirmDialog({ type: 'single', sessionId, title: session?.title || 'Untitled Chat' });
   };
 
-  const handleDeleteAll = async () => {
-    if (!confirm('Are you sure you want to delete all chat history?')) return;
-    
-    try {
-      await clearAllSessions();
-      toast.success('All chats deleted');
-    } catch (error) {
-      toast.error(extractApiErrorMessage(error, 'Failed to delete all chats'));
+  const handleDeleteAll = () => {
+    setConfirmDialog({ type: 'all' });
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!confirmDialog) return;
+
+    if (confirmDialog.type === 'single') {
+      const { sessionId } = confirmDialog;
+      setConfirmDialog(null);
+      try {
+        setIsDeletingSession(sessionId);
+        await removeSession(sessionId);
+        toast.success('Chat deleted');
+      } catch (error) {
+        toast.error(extractApiErrorMessage(error, 'Failed to delete chat'));
+      } finally {
+        setIsDeletingSession(null);
+      }
+    } else {
+      setConfirmDialog(null);
+      try {
+        await clearAllSessions();
+        toast.success('All chats deleted');
+      } catch (error) {
+        toast.error(extractApiErrorMessage(error, 'Failed to delete all chats'));
+      }
     }
   };
 
@@ -267,6 +279,45 @@ const ChatSidebar = ({
           className="fixed inset-0 bg-black/50 z-30 lg:hidden"
           onClick={onToggle}
         />
+      )}
+
+      {/* Confirmation Dialog */}
+      {confirmDialog && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setConfirmDialog(null)} />
+          <div className="relative w-full max-w-sm bg-slate-900 border border-slate-700/70 rounded-2xl shadow-2xl p-6 flex flex-col gap-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-red-500/15 flex items-center justify-center flex-shrink-0">
+                <AlertTriangle size={20} className="text-red-400" />
+              </div>
+              <div>
+                <h3 className="text-white font-semibold text-base">
+                  {confirmDialog.type === 'all' ? 'Delete All Chats' : 'Delete Chat'}
+                </h3>
+                <p className="text-slate-400 text-sm mt-0.5">
+                  {confirmDialog.type === 'all'
+                    ? 'This will permanently delete all your chat history.'
+                    : <>Are you sure you want to delete <span className="text-white font-medium">&quot;{confirmDialog.title}&quot;</span>?</>}
+                </p>
+              </div>
+            </div>
+            <p className="text-xs text-slate-500">This action cannot be undone.</p>
+            <div className="flex gap-3 mt-1">
+              <button
+                onClick={() => setConfirmDialog(null)}
+                className="flex-1 px-4 py-2.5 text-sm font-medium text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700/50 rounded-xl transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleConfirmDelete}
+                className="flex-1 px-4 py-2.5 text-sm font-medium text-white bg-red-600 hover:bg-red-500 rounded-xl transition-colors"
+              >
+                {confirmDialog.type === 'all' ? 'Delete All' : 'Delete'}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </>
   );
