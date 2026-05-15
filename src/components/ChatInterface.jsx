@@ -26,6 +26,9 @@ const ChatInterface = ({ sessionId, onMessageCountChange, onSessionResolved }) =
   // Calculate message count (only count user messages for the limit)
   const userMessageCount = messages.filter(m => m.role === 'user').length;
   const isAtLimit = userMessageCount >= MAX_MESSAGES_PER_SESSION;
+  const hasActiveStreamingAssistant = messages.some(
+    (m) => m.role === 'assistant' && m.isStreaming
+  );
 
   // Notify parent of message count changes
   useEffect(() => {
@@ -148,30 +151,144 @@ const ChatInterface = ({ sessionId, onMessageCountChange, onSessionResolved }) =
     setIsLoading(true);
 
     try {
-      const response = await chatAPI.sendMessage(userMessage.content, activeSessionId);
+      const assistantMessageId = Date.now() + 1;
+      const assistantPlaceholder = {
+        id: assistantMessageId,
+        role: 'assistant',
+        content: '',
+        timestamp: formatTime(),
+        isStreaming: true,
+        sources: [],
+        citations: [],
+      };
 
-      const resolvedSessionId = response.sessionId || activeSessionId;
-      if (resolvedSessionId && onSessionResolved) {
-        // Prevent immediate redundant history fetch after first message creates a new session.
-        skipNextHistoryLoadForSessionRef.current = resolvedSessionId;
-        onSessionResolved({
-          sessionId: resolvedSessionId,
-          sessionTitle: response.sessionTitle || '',
-          messageCount: userMessageCount + 1,
+      setMessages((prev) => [...prev, assistantPlaceholder]);
+
+      let resolvedSessionId = activeSessionId;
+      let resolvedSessionTitle = '';
+      let streamError = null;
+
+      const updateAssistantMessage = (updater) => {
+        setMessages((prev) =>
+          prev.map((message) => {
+            if (message.id !== assistantMessageId) return message;
+            const next = typeof updater === 'function' ? updater(message) : updater;
+            return { ...message, ...next };
+          })
+        );
+      };
+
+      await chatAPI.sendMessageStream(userMessage.content, activeSessionId, {
+        onToken: (tokenChunk) => {
+          if (!tokenChunk) return;
+          updateAssistantMessage((message) => ({
+            content: `${message.content || ''}${tokenChunk}`,
+          }));
+        },
+        onEvent: (event) => {
+          if (!event || typeof event !== 'object') return;
+
+          if (event.type === 'session') {
+            if (event.sessionId) {
+              resolvedSessionId = event.sessionId;
+            }
+            if (event.title) {
+              resolvedSessionTitle = event.title;
+            }
+            return;
+          }
+
+          if (event.type === 'done') {
+            if (event.sessionId) {
+              resolvedSessionId = event.sessionId;
+            }
+            return;
+          }
+
+          if (event.type === 'error') {
+            streamError = event.message || 'Sorry, something went wrong. Please try again.';
+            return;
+          }
+
+          if (event.type === 'route') {
+            return;
+          }
+
+          updateAssistantMessage((message) => {
+            const next = {};
+
+            if (event.type === 'tool') {
+              const existingTools = Array.isArray(message.meta?.tools) ? message.meta.tools : [];
+              const nextTool = {
+                name: event.name || 'tool',
+                args: event.args || {},
+                results: Array.isArray(event.results) ? event.results : [],
+              };
+
+              next.meta = {
+                ...(next.meta || message.meta || {}),
+                tools: [...existingTools, nextTool],
+              };
+
+              if (Array.isArray(event.sources) && event.sources.length > 0) {
+                next.sources = event.sources;
+              }
+
+              if (Array.isArray(event.citations) && event.citations.length > 0) {
+                next.citations = event.citations;
+              }
+            }
+
+            if (event.type === 'critique') {
+              const existingCritiques = Array.isArray(message.meta?.critiques)
+                ? message.meta.critiques
+                : [];
+
+              next.meta = {
+                ...(next.meta || message.meta || {}),
+                critiques: [
+                  ...existingCritiques,
+                  {
+                    approved: Boolean(event.approved),
+                    issues: Array.isArray(event.issues) ? event.issues : [],
+                    suggestions: typeof event.suggestions === 'string' ? event.suggestions : '',
+                    iteration: Number(event.iteration || 0),
+                  },
+                ],
+              };
+            }
+
+            return next;
+          });
+        },
+        onComplete: () => {
+          updateAssistantMessage((message) => ({
+            isStreaming: false,
+            content: message.content?.trim() ? message.content : 'No response received.',
+          }));
+        },
+        onError: (error) => {
+          streamError = extractApiErrorMessage(error, 'Sorry, something went wrong. Please try again.');
+        },
+      });
+
+      if (streamError) {
+        updateAssistantMessage({
+          isStreaming: false,
+          content: streamError,
         });
       }
 
-      const assistantMessage = {
-        id: Date.now() + 1,
-        role: 'assistant',
-        content: response.chatResponse || 'No response received.',
-        timestamp: formatTime(),
-        isStreaming: false,
-        sources: Array.isArray(response.sources) ? response.sources : [],
-        citations: Array.isArray(response.citations) ? response.citations : [],
-      };
-
-      setMessages((prev) => [...prev, assistantMessage]);
+      const finalSessionId = resolvedSessionId || activeSessionId;
+      if (finalSessionId && onSessionResolved) {
+        // Prevent immediate redundant history fetch after first message creates a new session.
+        skipNextHistoryLoadForSessionRef.current = finalSessionId;
+        onSessionResolved({
+          sessionId: finalSessionId,
+          sessionTitle: resolvedSessionTitle,
+          messageCount: userMessageCount + 1,
+        });
+      }
     } catch (error) {
       const errMsg = extractApiErrorMessage(error, 'Sorry, something went wrong. Please try again.');
       setMessages((prev) => [
@@ -259,8 +376,8 @@ const ChatInterface = ({ sessionId, onMessageCountChange, onSessionResolved }) =
               </div>
             ))}
             
-            {/* Typing Indicator */}
-            {isLoading && (
+            {/* Fallback typing indicator (shown only when no streaming assistant bubble exists) */}
+            {isLoading && !hasActiveStreamingAssistant && (
               <div className="flex gap-4 animate-message-enter">
                 <div className="flex-shrink-0 w-10 h-10 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-600 flex items-center justify-center shadow-lg shadow-orange-500/20">
                   <Coffee size={20} className="text-white" />
@@ -272,7 +389,6 @@ const ChatInterface = ({ sessionId, onMessageCountChange, onSessionResolved }) =
                       <span className="w-2 h-2 bg-orange-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
                       <span className="w-2 h-2 bg-orange-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
                     </div>
-                    <span className="text-slate-400 text-sm">Thinking...</span>
                   </div>
                 </div>
               </div>

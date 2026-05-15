@@ -2,10 +2,12 @@ import axios from 'axios';
 import {
   normalizeAuthResponse,
   normalizeChatResponse,
+  normalizeContinueSessionResponse,
   normalizeDocument,
   normalizeIngestionResult,
   normalizeMessage,
   normalizeSession,
+  normalizeStreamEvent,
 } from './contracts';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://javamate-895510939347.us-central1.run.app/mate';
@@ -109,12 +111,17 @@ export const chatAPI = {
     { onToken, onEvent, onComplete, onError } = {}
   ) => {
     try {
-      const token = localStorage.getItem('token');
+      const storedToken = localStorage.getItem('token');
+      const token = typeof storedToken === 'string' ? storedToken.trim() : '';
+      const authHeader = token
+        ? (token.startsWith('Bearer ') ? token : `Bearer ${token}`)
+        : '';
+
       const response = await fetch(`${API_BASE_URL}/chat/stream`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: token ? `Bearer ${token}` : '',
+          ...(authHeader ? { Authorization: authHeader } : {}),
         },
         body: JSON.stringify({ query, sessionId }),
       });
@@ -130,9 +137,23 @@ export const chatAPI = {
         throw new Error(errorMessage);
       }
 
+      if (!response.body) {
+        throw new Error('Streaming response body is not available');
+      }
+
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let buffer = '';
+
+      const handleParsedEvent = (parsedEvent) => {
+        const normalizedEvent = normalizeStreamEvent(parsedEvent);
+        if (onEvent) {
+          onEvent(normalizedEvent);
+        }
+        if (normalizedEvent.type === 'token' && onToken) {
+          onToken(normalizedEvent.content);
+        }
+      };
 
       while (true) {
         const { done, value } = await reader.read();
@@ -141,13 +162,7 @@ export const chatAPI = {
           if (buffer.trim()) {
             const parsed = parseSSEEvent(buffer);
             if (parsed) {
-              if (onEvent) {
-                onEvent(parsed);
-              }
-              if (parsed.event === 'token' && onToken) {
-                const tokenContent = parsed.payload?.content ?? '';
-                onToken(tokenContent);
-              }
+              handleParsedEvent(parsed);
             }
           }
           if (onComplete) {
@@ -168,14 +183,7 @@ export const chatAPI = {
           const parsed = parseSSEEvent(rawEvent);
           if (!parsed) continue;
 
-          if (onEvent) {
-            onEvent(parsed);
-          }
-
-          if (parsed.event === 'token' && onToken) {
-            const tokenContent = parsed.payload?.content ?? '';
-            onToken(tokenContent);
-          }
+          handleParsedEvent(parsed);
         }
       }
     } catch (error) {
@@ -224,7 +232,7 @@ export const sessionAPI = {
 
   continueSession: async (previousSessionId) => {
     const response = await api.post('/chat/sessions/continue', { previousSessionId });
-    return response.data;
+    return normalizeContinueSessionResponse(response.data);
   },
 };
 

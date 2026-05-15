@@ -38,7 +38,13 @@ const MessageBubble = ({ message }) => {
   const [showSources, setShowSources] = useState(false);
   const [showCitations, setShowCitations] = useState(false);
   const isAssistant = message.role === 'assistant';
-  const hasMeta = Boolean(message.meta || message.sources?.length || message.citations?.length);
+  const isStreamingPending = isAssistant && message.isStreaming && !message.content?.trim();
+  const hasMeta = Boolean(
+    message.meta?.tools?.length ||
+      message.meta?.critiques?.length ||
+      message.sources?.length ||
+      message.citations?.length
+  );
 
   const handleCopy = async () => {
     await navigator.clipboard.writeText(message.content);
@@ -67,7 +73,7 @@ const MessageBubble = ({ message }) => {
       </div>
 
       {/* Message content */}
-      <div className={`max-w-[85%] ${isAssistant ? 'flex-1' : ''}`}>
+      <div className={`max-w-[85%] ${isAssistant && !isStreamingPending ? 'flex-1' : ''}`}>
         <div className={`relative group rounded-2xl px-4 py-3 ${
           isAssistant 
             ? 'bg-slate-800/70 border border-slate-700/50' 
@@ -85,77 +91,87 @@ const MessageBubble = ({ message }) => {
           )}
           
           {/* Markdown content */}
-          <div className={`prose prose-invert prose-sm max-w-none ${
-            isAssistant ? 'text-slate-200' : 'text-white'
-          }`}>
-            {isAssistant ? (
-              <ReactMarkdown
-                remarkPlugins={[remarkGfm]}
-                components={{
-                  // Table components for proper rendering
-                  table: ({ children }) => (
-                    <div className="overflow-x-auto my-4">
-                      <table className="min-w-full border-collapse border border-slate-600 rounded-lg overflow-hidden">
+          {isStreamingPending ? (
+            <div className="flex items-center gap-3 text-slate-400 text-sm">
+              <div className="flex gap-1.5">
+                <span className="w-2 h-2 bg-orange-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+                <span className="w-2 h-2 bg-orange-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+                <span className="w-2 h-2 bg-orange-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+              </div>
+            </div>
+          ) : (
+            <div className={`prose prose-invert prose-sm max-w-none ${
+              isAssistant ? 'text-slate-200' : 'text-white'
+            }`}>
+              {isAssistant ? (
+                <ReactMarkdown
+                  remarkPlugins={[remarkGfm]}
+                  components={{
+                    // Table components for proper rendering
+                    table: ({ children }) => (
+                      <div className="overflow-x-auto my-4">
+                        <table className="min-w-full border-collapse border border-slate-600 rounded-lg overflow-hidden">
+                          {children}
+                        </table>
+                      </div>
+                    ),
+                    thead: ({ children }) => (
+                      <thead className="bg-slate-700/80">
                         {children}
-                      </table>
-                    </div>
-                  ),
-                  thead: ({ children }) => (
-                    <thead className="bg-slate-700/80">
-                      {children}
-                    </thead>
-                  ),
-                  tbody: ({ children }) => (
-                    <tbody className="divide-y divide-slate-600">
-                      {children}
-                    </tbody>
-                  ),
-                  tr: ({ children }) => (
-                    <tr className="hover:bg-slate-700/30 transition-colors">
-                      {children}
-                    </tr>
-                  ),
-                  th: ({ children }) => (
-                    <th className="px-4 py-3 text-left text-sm font-semibold text-orange-300 border-b border-slate-600">
-                      {children}
-                    </th>
-                  ),
-                  td: ({ children }) => (
-                    <td className="px-4 py-3 text-sm text-slate-300 border-b border-slate-700/50">
-                      {children}
-                    </td>
-                  ),
-                  hr: () => <hr className="my-4 border-slate-600" />,
-                  code: ({ inline, className, children, ...props }) => {
-                    return inline ? (
-                      <code className="bg-slate-700 px-1.5 py-0.5 rounded text-orange-300 text-sm" {...props}>
+                      </thead>
+                    ),
+                    tbody: ({ children }) => (
+                      <tbody className="divide-y divide-slate-600">
                         {children}
-                      </code>
-                    ) : (
-                      <CodeBlock className={className}>{children}</CodeBlock>
-                    );
-                  },
-                  p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
-                  ul: ({ children }) => <ul className="list-disc list-inside space-y-1 mb-2">{children}</ul>,
-                  ol: ({ children }) => <ol className="list-decimal list-inside space-y-1 mb-2">{children}</ol>,
-                  li: ({ children }) => <li className="text-slate-300">{children}</li>,
-                  h1: ({ children }) => <h1 className="text-xl font-bold text-white mb-2">{children}</h1>,
-                  h2: ({ children }) => <h2 className="text-lg font-bold text-white mb-2">{children}</h2>,
-                  h3: ({ children }) => <h3 className="text-base font-bold text-white mb-2">{children}</h3>,
-                  strong: ({ children }) => <strong className="font-semibold text-white">{children}</strong>,
-                  a: ({ children, href }) => (
-                    <a href={href} target="_blank" rel="noopener noreferrer" className="text-orange-400 hover:text-orange-300 underline">
-                      {children}
-                    </a>
-                  ),
-                }}
-              >
-                {message.content}
-              </ReactMarkdown>
-            ) : (
-              <p>{message.content}</p>
-            )}
-          </div>
+                      </tbody>
+                    ),
+                    tr: ({ children }) => (
+                      <tr className="hover:bg-slate-700/30 transition-colors">
+                        {children}
+                      </tr>
+                    ),
+                    th: ({ children }) => (
+                      <th className="px-4 py-3 text-left text-sm font-semibold text-orange-300 border-b border-slate-600">
+                        {children}
+                      </th>
+                    ),
+                    td: ({ children }) => (
+                      <td className="px-4 py-3 text-sm text-slate-300 border-b border-slate-700/50">
+                        {children}
+                      </td>
+                    ),
+                    hr: () => <hr className="my-4 border-slate-600" />,
+                    code: ({ inline, className, children, ...props }) => {
+                      return inline ? (
+                        <code className="bg-slate-700 px-1.5 py-0.5 rounded text-orange-300 text-sm" {...props}>
+                          {children}
+                        </code>
+                      ) : (
+                        <CodeBlock className={className}>{children}</CodeBlock>
+                      );
+                    },
+                    p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
+                    ul: ({ children }) => <ul className="list-disc list-inside space-y-1 mb-2">{children}</ul>,
+                    ol: ({ children }) => <ol className="list-decimal list-inside space-y-1 mb-2">{children}</ol>,
+                    li: ({ children }) => <li className="text-slate-300">{children}</li>,
+                    h1: ({ children }) => <h1 className="text-xl font-bold text-white mb-2">{children}</h1>,
+                    h2: ({ children }) => <h2 className="text-lg font-bold text-white mb-2">{children}</h2>,
+                    h3: ({ children }) => <h3 className="text-base font-bold text-white mb-2">{children}</h3>,
+                    strong: ({ children }) => <strong className="font-semibold text-white">{children}</strong>,
+                    a: ({ children, href }) => (
+                      <a href={href} target="_blank" rel="noopener noreferrer" className="text-orange-400 hover:text-orange-300 underline">
+                        {children}
+                      </a>
+                    ),
+                  }}
+                >
+                  {message.content}
+                </ReactMarkdown>
+              ) : (
+                <p>{message.content}</p>
+              )}
+            </div>
+          )}
 
           {/* Streaming indicator */}
           {message.isStreaming && (
@@ -165,14 +181,6 @@ const MessageBubble = ({ message }) => {
 
         {isAssistant && hasMeta && (
           <div className="mt-2 space-y-2 text-xs">
-            {message.meta?.route && (
-              <div className="rounded-lg border border-slate-700/60 bg-slate-900/40 px-3 py-2 text-slate-300">
-                <span className="text-slate-400">Route:</span>{' '}
-                {message.meta.route.agents?.join(', ') || 'N/A'}
-                {message.meta.route.reason ? ` · ${message.meta.route.reason}` : ''}
-              </div>
-            )}
-
             {message.meta?.tools?.length > 0 && (
               <div className="rounded-lg border border-slate-700/60 bg-slate-900/40 px-3 py-2 text-slate-300">
                 <span className="text-slate-400">Tools:</span>{' '}
@@ -223,9 +231,21 @@ const MessageBubble = ({ message }) => {
                 {showCitations && (
                   <div className="mt-2 space-y-1">
                     {message.citations.map((citation, index) => (
-                      <p key={`${citation.documentId}-${index}`} className="text-amber-200">
-                        {citation.snippet || citation.documentId}
-                      </p>
+                      <div key={`${citation.url || citation.title || 'citation'}-${index}`} className="space-y-0.5">
+                        {(citation.url || citation.title) && (
+                          <a
+                            href={citation.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="block truncate text-amber-300 hover:text-amber-200 underline"
+                          >
+                            {citation.title || citation.url}
+                          </a>
+                        )}
+                        {citation.snippet && (
+                          <p className="text-amber-200/90">{citation.snippet}</p>
+                        )}
+                      </div>
                     ))}
                   </div>
                 )}
