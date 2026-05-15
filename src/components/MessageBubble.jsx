@@ -40,8 +40,7 @@ const MessageBubble = ({ message }) => {
   const isAssistant = message.role === 'assistant';
   const isStreamingPending = isAssistant && message.isStreaming && !message.content?.trim();
   const hasMeta = Boolean(
-    message.meta?.tools?.length ||
-      message.meta?.critiques?.length ||
+    message.meta?.critiques?.length ||
       message.sources?.length ||
       message.citations?.length
   );
@@ -181,13 +180,6 @@ const MessageBubble = ({ message }) => {
 
         {isAssistant && hasMeta && (
           <div className="mt-2 space-y-2 text-xs">
-            {message.meta?.tools?.length > 0 && (
-              <div className="rounded-lg border border-slate-700/60 bg-slate-900/40 px-3 py-2 text-slate-300">
-                <span className="text-slate-400">Tools:</span>{' '}
-                {message.meta.tools.map((tool) => tool.name).join(', ')}
-              </div>
-            )}
-
             {message.meta?.critiques?.length > 0 && (
               <div className="rounded-lg border border-slate-700/60 bg-slate-900/40 px-3 py-2 text-slate-300">
                 <span className="text-slate-400">Critique cycles:</span> {message.meta.critiques.length}
