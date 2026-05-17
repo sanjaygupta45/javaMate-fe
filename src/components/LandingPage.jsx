@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 
+const APP_NAME = 'JavaMate';
+
 const LandingPage = ({ onGetStarted }) => {
   const [isFeatureModalOpen, setIsFeatureModalOpen] = useState(false);
 
@@ -163,16 +165,25 @@ const LandingPage = ({ onGetStarted }) => {
           <div className="flex items-center gap-3">
             <img
               src="/logo.svg"
-              alt="JavaMate logo"
+              alt={`${APP_NAME} logo`}
               width="32"
               height="32"
               className="rounded-lg shadow-lg shadow-orange-500/20"
             />
-            <span className="text-white font-semibold">JavaMate</span>
+            <span className="text-white font-semibold">{APP_NAME}</span>
           </div>
-          <p className="text-slate-500 text-sm">
-            © {new Date().getFullYear()} JavaMate. Built with ❤️ for Java learners.
-          </p>
+          <div className="flex flex-col items-center sm:items-end gap-1">
+            <p className="text-slate-500 text-sm">
+              © {new Date().getFullYear()} {APP_NAME}. Built with ❤️ for Java learners.
+            </p>
+            <div className="flex items-center gap-3 text-xs text-slate-400">
+              <a href="/" className="hover:text-white transition-colors">Home</a>
+              <span aria-hidden="true">•</span>
+              <a href="/privacy-policy.html" target="_blank" rel="noreferrer" className="hover:text-white transition-colors">
+                Privacy Policy
+              </a>
+            </div>
+          </div>
         </div>
       </footer>
 

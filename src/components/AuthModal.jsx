@@ -4,6 +4,8 @@ import { useAuth } from '../context/AuthContext';
 import { GOOGLE_CLIENT_ID } from '../config/appConfig';
 import { extractApiErrorMessage } from '../services/error';
 
+const APP_NAME = 'JavaMate';
+
 const GOOGLE_GSI_SCRIPT = 'https://accounts.google.com/gsi/client';
 let googleScriptPromise = null;
 
@@ -175,7 +177,7 @@ const AuthModal = ({ isOpen, onClose }) => {
               className="mx-auto mb-4 rounded-2xl shadow-lg shadow-orange-500/25"
             />
             <h2 id="auth-title" className="text-2xl font-bold text-white mb-2">
-              {isLogin ? 'Welcome Back' : 'Join JavaMate'}
+              {isLogin ? 'Welcome Back' : `Join ${APP_NAME}`}
             </h2>
             <p className="text-slate-400 text-sm">
               {isLogin 
@@ -254,6 +256,18 @@ const AuthModal = ({ isOpen, onClose }) => {
               >
                 {isLogin ? 'Sign Up' : 'Sign In'}
               </button>
+            </p>
+            <p className="mt-3 text-xs text-slate-500">
+              By continuing, you agree to our{' '}
+              <a
+                href="/privacy-policy.html"
+                target="_blank"
+                rel="noreferrer"
+                className="text-orange-400 hover:text-orange-300"
+              >
+                Privacy Policy
+              </a>
+              .
             </p>
           </div>
         </div>

@@ -6,4 +6,5 @@ export const MAX_DOCUMENTS_PER_USER = Number(
   import.meta.env.VITE_MAX_DOCUMENTS_PER_USER || 10
 );
 
+
 export const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
