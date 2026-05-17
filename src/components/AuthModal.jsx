@@ -257,18 +257,6 @@ const AuthModal = ({ isOpen, onClose }) => {
                 {isLogin ? 'Sign Up' : 'Sign In'}
               </button>
             </p>
-            <p className="mt-3 text-xs text-slate-500">
-              By continuing, you agree to our{' '}
-              <a
-                href="/privacy-policy.html"
-                target="_blank"
-                rel="noreferrer"
-                className="text-orange-400 hover:text-orange-300"
-              >
-                Privacy Policy
-              </a>
-              .
-            </p>
           </div>
         </div>
       </div>
