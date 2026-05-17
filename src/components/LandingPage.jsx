@@ -12,16 +12,11 @@ import {
   ChevronRight,
   Layers,
   Terminal,
-  Cpu,
-  ShieldCheck,
-  Globe,
-  Mail,
-  FileText
+  Cpu
 } from 'lucide-react';
 import { useState } from 'react';
 
 const APP_NAME = 'JavaMate';
-const SUPPORT_EMAIL = 'sanjay.dev45@gmail.com';
 
 const LandingPage = ({ onGetStarted }) => {
   const [isFeatureModalOpen, setIsFeatureModalOpen] = useState(false);
@@ -159,79 +154,6 @@ const LandingPage = ({ onGetStarted }) => {
             {/* Right Illustration */}
             <div className="hidden lg:block relative animate-fade-in-up" style={{ animationDelay: '0.3s' }}>
               <HeroIllustration />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Verification Information Section */}
-      <section id="verification" className="px-4 sm:px-6 lg:px-8 pb-12 relative z-10">
-        <div className="max-w-6xl mx-auto">
-          <div className="mb-6">
-            <h2 className="text-2xl sm:text-3xl font-bold text-white">Public App Information</h2>
-            <p className="text-slate-400 mt-2">
-              This section is provided to make third-party verification and trust checks straightforward.
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-4">
-            <article className="bg-slate-900/60 border border-slate-700/60 rounded-2xl p-5">
-              <div className="w-10 h-10 rounded-xl bg-orange-500/20 text-orange-400 flex items-center justify-center mb-4">
-                <ShieldCheck size={20} />
-              </div>
-              <h3 className="text-white font-semibold mb-2">App Identity</h3>
-              <p className="text-slate-300 text-sm leading-relaxed">
-                <strong>{APP_NAME}</strong> is a Java learning assistant web application focused on guided chat,
-                practical code examples, and concept explanations for learners.
-              </p>
-            </article>
-
-            <article className="bg-slate-900/60 border border-slate-700/60 rounded-2xl p-5">
-              <div className="w-10 h-10 rounded-xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center mb-4">
-                <Globe size={20} />
-              </div>
-              <h3 className="text-white font-semibold mb-2">Website & Domain</h3>
-              <p className="text-slate-300 text-sm leading-relaxed">
-                Official public homepage:
-                {' '}
-                <a href="/" className="text-orange-400 hover:text-orange-300">java-mate-fe.vercel.app</a>
-              </p>
-              <p className="text-slate-400 text-xs mt-2">
-                Verification uses this public site with linked legal and contact information.
-              </p>
-            </article>
-
-            <article className="bg-slate-900/60 border border-slate-700/60 rounded-2xl p-5">
-              <div className="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center mb-4">
-                <Mail size={20} />
-              </div>
-              <h3 className="text-white font-semibold mb-2">Support Contact</h3>
-              <p className="text-slate-300 text-sm leading-relaxed">
-                For account, privacy, and verification queries, contact
-                {' '}
-                <a href={`mailto:${SUPPORT_EMAIL}`} className="text-orange-400 hover:text-orange-300">
-                  {SUPPORT_EMAIL}
-                </a>
-                .
-              </p>
-            </article>
-          </div>
-
-          <div className="mt-4 bg-slate-900/60 border border-slate-700/60 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <h3 className="text-white font-semibold mb-1">Legal</h3>
-              <p className="text-slate-400 text-sm">Review our published policy documents.</p>
-            </div>
-            <div className="flex items-center gap-3">
-              <a
-                href="/privacy-policy.html"
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800/80 border border-slate-600/60 text-slate-200 hover:text-white hover:border-orange-500/50 transition-all"
-              >
-                <FileText size={16} />
-                Privacy Policy
-              </a>
             </div>
           </div>
         </div>
