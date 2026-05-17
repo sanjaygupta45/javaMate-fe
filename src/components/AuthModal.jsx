@@ -1,14 +1,118 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { X, Mail, Loader2, ArrowRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { GOOGLE_CLIENT_ID } from '../config/appConfig';
 import { extractApiErrorMessage } from '../services/error';
+
+const GOOGLE_GSI_SCRIPT = 'https://accounts.google.com/gsi/client';
+let googleScriptPromise = null;
+
+const loadGoogleScript = () => {
+  if (typeof window === 'undefined') {
+    return Promise.reject(new Error('Google sign-in is only available in browser environments.'));
+  }
+
+  if (window.google?.accounts?.id) {
+    return Promise.resolve();
+  }
+
+  if (!googleScriptPromise) {
+    googleScriptPromise = new Promise((resolve, reject) => {
+      const existingScript = document.querySelector(`script[src="${GOOGLE_GSI_SCRIPT}"]`);
+      if (existingScript) {
+        existingScript.addEventListener('load', () => resolve(), { once: true });
+        existingScript.addEventListener('error', () => reject(new Error('Failed to load Google sign-in script')), { once: true });
+        return;
+      }
+
+      const script = document.createElement('script');
+      script.src = GOOGLE_GSI_SCRIPT;
+      script.async = true;
+      script.defer = true;
+      script.onload = () => resolve();
+      script.onerror = () => reject(new Error('Failed to load Google sign-in script'));
+      document.head.appendChild(script);
+    });
+  }
+
+  return googleScriptPromise;
+};
 
 const AuthModal = ({ isOpen, onClose }) => {
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
-  const { login, register } = useAuth();
+  const googleButtonContainerRef = useRef(null);
+  const { login, register, loginWithGoogle } = useAuth();
+
+  useEffect(() => {
+    let isCancelled = false;
+
+    if (!isOpen || !GOOGLE_CLIENT_ID || !googleButtonContainerRef.current) {
+      return undefined;
+    }
+
+    const handleGoogleCallback = async (googleResponse) => {
+      if (isCancelled) return;
+
+      if (!googleResponse?.credential) {
+        setError('Google sign-in failed to provide a token. Please try again.');
+        return;
+      }
+
+      setError('');
+      setIsLoading(true);
+
+      try {
+        await loginWithGoogle(googleResponse.credential);
+        if (isCancelled) return;
+        onClose();
+        setEmail('');
+      } catch (err) {
+        if (!isCancelled) {
+          setError(extractApiErrorMessage(err, 'Google sign-in failed. Please try again.'));
+        }
+      } finally {
+        if (!isCancelled) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    loadGoogleScript()
+      .then(() => {
+        if (isCancelled || !googleButtonContainerRef.current || !window.google?.accounts?.id) {
+          return;
+        }
+
+        window.google.accounts.id.initialize({
+          client_id: GOOGLE_CLIENT_ID,
+          callback: handleGoogleCallback,
+          auto_select: false,
+          cancel_on_tap_outside: true,
+        });
+
+        googleButtonContainerRef.current.innerHTML = '';
+        window.google.accounts.id.renderButton(googleButtonContainerRef.current, {
+          type: 'standard',
+          theme: 'outline',
+          size: 'large',
+          text: 'continue_with',
+          shape: 'pill',
+          width: 320,
+        });
+      })
+      .catch(() => {
+        if (!isCancelled) {
+          setError('Unable to initialize Google sign-in right now.');
+        }
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [isOpen, loginWithGoogle, onClose]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -82,6 +186,29 @@ const AuthModal = ({ isOpen, onClose }) => {
 
           {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-5">
+            {GOOGLE_CLIENT_ID ? (
+              <div className="space-y-4">
+                <div className="flex justify-center">
+                  <div ref={googleButtonContainerRef} className="min-h-[44px]" />
+                </div>
+
+                <div className="relative">
+                  <div className="absolute inset-0 flex items-center">
+                    <span className="w-full border-t border-slate-700/60" />
+                  </div>
+                  <div className="relative flex justify-center text-xs uppercase tracking-wider">
+                    <span className="bg-slate-900 px-3 text-slate-400">or continue with email</span>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="p-3 bg-slate-800/40 border border-slate-700/50 rounded-lg">
+                <p className="text-slate-400 text-xs text-center">
+                  Google sign-in is disabled. Set VITE_GOOGLE_CLIENT_ID to enable it.
+                </p>
+              </div>
+            )}
+
             <div className="relative">
               <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={20} />
               <input

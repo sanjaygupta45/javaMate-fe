@@ -54,15 +54,47 @@ api.interceptors.response.use(
 );
 
 // Auth API
+const getTokenFromHeaders = (headers = {}) => {
+  const authorization = headers?.authorization || headers?.Authorization || '';
+  if (typeof authorization !== 'string' || !authorization.trim()) {
+    return '';
+  }
+
+  const normalized = authorization.trim();
+  return normalized.toLowerCase().startsWith('bearer ')
+    ? normalized.slice(7).trim()
+    : normalized;
+};
+
+const normalizeAuthAxiosResponse = (response) => {
+  const payload = response?.data || {};
+
+  // Some gateways/environments send JWT in Authorization header instead of JSON body.
+  const headerToken = getTokenFromHeaders(response?.headers);
+
+  return normalizeAuthResponse({
+    ...payload,
+    token: payload?.token || payload?.accessToken || payload?.jwt || payload?.idToken || headerToken,
+    accessToken: payload?.accessToken || payload?.token || headerToken,
+    jwt: payload?.jwt || payload?.token || headerToken,
+    data: payload?.data || payload?.result || payload?.auth || {},
+  });
+};
+
 export const authAPI = {
   register: async (email) => {
     const response = await api.post('/auth/register', { email });
-    return normalizeAuthResponse(response.data);
+    return normalizeAuthAxiosResponse(response);
   },
 
   login: async (email) => {
     const response = await api.post('/auth/login', { email });
-    return normalizeAuthResponse(response.data);
+    return normalizeAuthAxiosResponse(response);
+  },
+
+  loginWithGoogle: async (idToken) => {
+    const response = await api.post('/auth/google', { idToken });
+    return normalizeAuthAxiosResponse(response);
   },
 };
 

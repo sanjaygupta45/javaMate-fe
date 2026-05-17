@@ -7,3 +7,5 @@ export const MAX_DOCUMENTS_PER_USER = Number(
 );
 
 export const UI_STREAM_DEBUG = import.meta.env.DEV;
+
+export const GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim();
