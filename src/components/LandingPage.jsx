@@ -7,24 +7,46 @@ import {
   MessageSquare,
   Code2,
   Brain,
-  Zap,
-  BookOpen,
   GraduationCap,
   Mail,
-  Github,
   ChevronRight,
   Search,
   FileText,
-  Network,
   Layers,
-  Workflow,
 } from 'lucide-react';
 import { useState } from 'react';
+
+const GithubIcon = ({ size = 16 }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    aria-hidden="true"
+  >
+    <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.69-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.18-3.1-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.18 1.18.92-.26 1.91-.39 2.89-.39.98 0 1.97.13 2.89.39 2.21-1.49 3.18-1.18 3.18-1.18.62 1.59.23 2.76.11 3.05.74.81 1.18 1.84 1.18 3.1 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.67.8.56C20.21 21.39 23.5 17.07 23.5 12 23.5 5.65 18.35.5 12 .5z" />
+  </svg>
+);
+
+const LinkedInIcon = ({ size = 16 }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    aria-hidden="true"
+  >
+    <path d="M20.45 20.45h-3.55v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.13 1.45-2.13 2.94v5.67H9.36V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.38-1.85 3.61 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45C23.2 24 24 23.23 24 22.27V1.73C24 .77 23.2 0 22.22 0z" />
+  </svg>
+);
 
 const APP_NAME = 'JavaMate';
 const APP_TAGLINE = 'Your AI mentor for Java & Spring.';
 const CONTACT_EMAIL = 'sanjay.dev45@gmail.com';
-const GITHUB_URL = 'https://github.com/sanjaygupta45/javaMate-fe';
+const GITHUB_URL = 'https://github.com/sanjaygupta45';
+const LINKEDIN_URL = 'https://www.linkedin.com/in/sanjay-gupta-687552261/';
 
 const features = [
   {
@@ -77,24 +99,6 @@ const features = [
   },
 ];
 
-const flow = [
-  {
-    icon: Workflow,
-    title: '1. You ask',
-    text: 'Type a question, paste code, or upload a PDF of your notes.',
-  },
-  {
-    icon: Network,
-    title: '2. We route',
-    text: 'A supervisor agent picks the right specialist — RAG, code-gen, web search, roadmap, or interview prep.',
-  },
-  {
-    icon: Layers,
-    title: '3. We answer',
-    text: 'You get a streaming reply grounded in your material, recent web results, and Java best practice.',
-  },
-];
-
 const LandingPage = ({ onGetStarted }) => {
   const [showFeatures, setShowFeatures] = useState(false);
 
@@ -118,8 +122,13 @@ const LandingPage = ({ onGetStarted }) => {
       <section className="relative z-10 px-4 sm:px-6 lg:px-8 pt-16 lg:pt-24 pb-16">
         <div className="max-w-6xl mx-auto grid lg:grid-cols-12 gap-12 items-center">
           <div className="lg:col-span-7 text-center lg:text-left">
-            <div className="inline-flex items-center gap-2 px-4 py-2 glass border border-orange-500/30 rounded-full mb-6 animate-fade-in-up">
-              <Sparkles size={16} className="text-orange-400" />
+            <div className="inline-flex items-center gap-2 px-4 py-2 glass border border-orange-500/30 rounded-full mb-6 animate-fade-in-up hover:scale-105 transition-transform">
+              <span className="relative inline-flex">
+                <Sparkles size={16} className="text-orange-400" />
+                <span className="absolute inset-0 animate-ping opacity-60">
+                  <Sparkles size={16} className="text-orange-400" />
+                </span>
+              </span>
               <span className="text-orange-300 text-sm font-medium">
                 AI mentor for Java & Spring developers
               </span>
@@ -192,7 +201,7 @@ const LandingPage = ({ onGetStarted }) => {
           </div>
 
           <div
-            className="lg:col-span-5 relative animate-fade-in-up"
+            className="lg:col-span-5 relative animate-fade-in-up animate-float-slow"
             style={{ animationDelay: '0.2s' }}
           >
             <HeroIllustration />
@@ -203,7 +212,7 @@ const LandingPage = ({ onGetStarted }) => {
       {/* FEATURE GRID */}
       <section className="relative z-10 px-4 sm:px-6 lg:px-8 py-16 border-t border-slate-800/50">
         <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-12">
+          <div className="text-center mb-12 animate-fade-in-up">
             <h2 className="text-3xl sm:text-4xl font-bold text-white mb-3 tracking-tight">
               Built for the way you actually learn
             </h2>
@@ -219,112 +228,25 @@ const LandingPage = ({ onGetStarted }) => {
               return (
                 <div
                   key={i}
-                  className={`group relative overflow-hidden bg-gradient-to-br ${f.bg} border border-slate-700/50 rounded-2xl p-6 hover:border-slate-600 transition-all hover:-translate-y-0.5`}
+                  className={`group relative overflow-hidden bg-gradient-to-br ${f.bg} border border-slate-700/50 rounded-2xl p-6 hover:border-slate-600 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-orange-500/5 animate-fade-in-up`}
+                  style={{ animationDelay: `${0.05 + i * 0.08}s` }}
                 >
-                  <div className="w-12 h-12 rounded-xl bg-slate-900/70 border border-slate-700/50 flex items-center justify-center mb-4">
-                    <Icon className={f.color} size={22} />
+                  <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-gradient-to-br from-white/[0.04] to-transparent pointer-events-none" />
+                  <div className="relative w-12 h-12 rounded-xl bg-slate-900/70 border border-slate-700/50 flex items-center justify-center mb-4 group-hover:scale-110 group-hover:-rotate-3 transition-transform duration-300">
+                    <Icon className={`${f.color} group-hover:scale-110 transition-transform`} size={22} />
                   </div>
-                  <h3 className="text-white font-semibold text-lg mb-2">{f.title}</h3>
-                  <p className="text-slate-400 text-sm leading-relaxed">{f.description}</p>
+                  <h3 className="relative text-white font-semibold text-lg mb-2">{f.title}</h3>
+                  <p className="relative text-slate-400 text-sm leading-relaxed">{f.description}</p>
                 </div>
               );
             })}
-          </div>
-        </div>
-      </section>
-
-      {/* HOW IT WORKS */}
-      <section className="relative z-10 px-4 sm:px-6 lg:px-8 py-16 border-t border-slate-800/50">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl sm:text-4xl font-bold text-white mb-3 tracking-tight">
-              How it works
-            </h2>
-            <p className="text-slate-400 max-w-2xl mx-auto">
-              A simple, transparent flow under the hood.
-            </p>
-          </div>
-
-          <div className="grid sm:grid-cols-3 gap-5">
-            {flow.map((step, i) => {
-              const Icon = step.icon;
-              return (
-                <div
-                  key={i}
-                  className="bg-slate-900/60 border border-slate-700/50 rounded-2xl p-6"
-                >
-                  <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-orange-500/20 to-amber-500/10 border border-orange-500/30 flex items-center justify-center mb-4">
-                    <Icon size={20} className="text-orange-400" />
-                  </div>
-                  <h3 className="text-white font-semibold text-lg mb-2">{step.title}</h3>
-                  <p className="text-slate-400 text-sm leading-relaxed">{step.text}</p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* PRIVACY / TRUST — important for Google verification */}
-      <section
-        id="privacy"
-        className="relative z-10 px-4 sm:px-6 lg:px-8 py-16 border-t border-slate-800/50"
-      >
-        <div className="max-w-5xl mx-auto">
-          <div className="bg-gradient-to-br from-slate-900/80 to-slate-900/40 border border-slate-700/50 rounded-3xl p-8 sm:p-10">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center">
-                <ShieldCheck size={20} className="text-emerald-400" />
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-                Your data, on your terms
-              </h2>
-            </div>
-            <p className="text-slate-400 mb-6 leading-relaxed">
-              {APP_NAME} only requests the minimum information needed to sign you in and
-              run the app. When you choose <strong className="text-white">Sign in with Google</strong>,
-              we request the standard <code className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-xs">openid</code>,{' '}
-              <code className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-xs">email</code> and{' '}
-              <code className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-xs">profile</code>{' '}
-              scopes — nothing more. We never access Gmail, Drive, Calendar or any other
-              Google product on your behalf.
-            </p>
-
-            <ul className="grid sm:grid-cols-2 gap-3 text-slate-300 text-sm">
-              {[
-                'Google account data is used only to create your JavaMate account and personalise the UI.',
-                'JavaMate complies with the Google API Services User Data Policy, including Limited Use.',
-                'Your chat history and uploaded documents are isolated per user and deletable at any time.',
-                'No selling of personal data. No ads. No training third-party models on your content.',
-              ].map((t, i) => (
-                <li key={i} className="flex items-start gap-2">
-                  <CheckCircle size={18} className="text-emerald-400 shrink-0 mt-0.5" />
-                  <span>{t}</span>
-                </li>
-              ))}
-            </ul>
-
-            <div className="mt-6 flex flex-wrap gap-3">
-              <a
-                href="/privacy-policy.html"
-                className="px-4 py-2 rounded-xl border border-slate-700/70 text-slate-200 hover:text-white hover:border-orange-500/50 text-sm transition-colors"
-              >
-                Read the Privacy Policy
-              </a>
-              <a
-                href="/terms-of-service.html"
-                className="px-4 py-2 rounded-xl border border-slate-700/70 text-slate-200 hover:text-white hover:border-orange-500/50 text-sm transition-colors"
-              >
-                Read the Terms of Service
-              </a>
-            </div>
           </div>
         </div>
       </section>
 
       {/* FINAL CTA */}
       <section className="relative z-10 px-4 sm:px-6 lg:px-8 py-16 border-t border-slate-800/50">
-        <div className="max-w-3xl mx-auto text-center">
+        <div className="max-w-3xl mx-auto text-center animate-fade-in-up">
           <h2 className="text-3xl sm:text-4xl font-bold text-white mb-4 tracking-tight">
             Ready to level up your Java?
           </h2>
@@ -333,7 +255,7 @@ const LandingPage = ({ onGetStarted }) => {
           </p>
           <button
             onClick={onGetStarted}
-            className="group inline-flex items-center gap-2 px-8 py-4 bg-gradient-to-r from-orange-500 to-amber-500 text-white font-semibold rounded-2xl shadow-xl shadow-orange-500/25 hover:shadow-orange-500/40 hover:scale-[1.02] transition-all"
+            className="group inline-flex items-center gap-2 px-8 py-4 bg-gradient-to-r from-orange-500 to-amber-500 text-white font-semibold rounded-2xl shadow-xl shadow-orange-500/25 hover:shadow-orange-500/40 hover:scale-[1.03] transition-all duration-300 animate-pulse-glow"
           >
             Get started
             <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
@@ -376,11 +298,6 @@ const LandingPage = ({ onGetStarted }) => {
                 >
                   Features
                 </button>
-              </li>
-              <li>
-                <a href="#privacy" className="text-slate-400 hover:text-white transition-colors">
-                  How we use your data
-                </a>
               </li>
             </ul>
           </div>
@@ -425,16 +342,25 @@ const LandingPage = ({ onGetStarted }) => {
                   rel="noreferrer noopener"
                   className="text-slate-400 hover:text-white transition-colors inline-flex items-center gap-2"
                 >
-                  <Github size={14} /> GitHub
+                  <GithubIcon size={14} /> GitHub
+                </a>
+              </li>
+              <li>
+                <a
+                  href={LINKEDIN_URL}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="text-slate-400 hover:text-white transition-colors inline-flex items-center gap-2"
+                >
+                  <LinkedInIcon size={14} /> LinkedIn
                 </a>
               </li>
             </ul>
           </div>
         </div>
 
-        <div className="max-w-6xl mx-auto mt-8 pt-6 border-t border-slate-800/60 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
-          <p>© {new Date().getFullYear()} {APP_NAME}. All rights reserved.</p>
-          <p>Built with Java 21, Spring AI and React.</p>
+        <div className="max-w-6xl mx-auto mt-8 pt-6 border-t border-slate-800/60 flex items-center justify-center gap-3 text-xs text-slate-500">
+          <p>© {new Date().getFullYear()} {APP_NAME}. Built with ❤️ for Java learners.</p>
         </div>
       </footer>
 
