@@ -188,6 +188,10 @@ const AuthModal = ({ isOpen, onClose }) => {
 
           {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-5">
+            {/*
+              Google sign-in temporarily disabled.
+              Re-enable by restoring the block below.
+
             {GOOGLE_CLIENT_ID ? (
               <div className="space-y-4">
                 <div className="flex justify-center">
@@ -210,6 +214,7 @@ const AuthModal = ({ isOpen, onClose }) => {
                 </p>
               </div>
             )}
+            */}
 
             <div className="relative">
               <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={20} />

@@ -1,52 +1,19 @@
+import { useEffect, useRef, useState } from 'react';
 import {
   Sparkles,
   ArrowRight,
   CheckCircle,
-  ShieldCheck,
-  Lock,
   MessageSquare,
   Code2,
   Brain,
   GraduationCap,
-  Mail,
-  ChevronRight,
   Search,
   FileText,
-  Layers,
+  LayoutGrid,
+  X,
 } from 'lucide-react';
-import { useState } from 'react';
-
-const GithubIcon = ({ size = 16 }) => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    width={size}
-    height={size}
-    viewBox="0 0 24 24"
-    fill="currentColor"
-    aria-hidden="true"
-  >
-    <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.69-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.18-3.1-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.18 1.18.92-.26 1.91-.39 2.89-.39.98 0 1.97.13 2.89.39 2.21-1.49 3.18-1.18 3.18-1.18.62 1.59.23 2.76.11 3.05.74.81 1.18 1.84 1.18 3.1 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.67.8.56C20.21 21.39 23.5 17.07 23.5 12 23.5 5.65 18.35.5 12 .5z" />
-  </svg>
-);
-
-const LinkedInIcon = ({ size = 16 }) => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    width={size}
-    height={size}
-    viewBox="0 0 24 24"
-    fill="currentColor"
-    aria-hidden="true"
-  >
-    <path d="M20.45 20.45h-3.55v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.13 1.45-2.13 2.94v5.67H9.36V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.38-1.85 3.61 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45C23.2 24 24 23.23 24 22.27V1.73C24 .77 23.2 0 22.22 0z" />
-  </svg>
-);
 
 const APP_NAME = 'JavaMate';
-const APP_TAGLINE = 'Your AI mentor for Java & Spring.';
-const CONTACT_EMAIL = 'sanjay.dev45@gmail.com';
-const GITHUB_URL = 'https://github.com/sanjaygupta45';
-const LINKEDIN_URL = 'https://www.linkedin.com/in/sanjay-gupta-687552261/';
 
 const features = [
   {
@@ -99,8 +66,16 @@ const features = [
   },
 ];
 
-const LandingPage = ({ onGetStarted }) => {
-  const [showFeatures, setShowFeatures] = useState(false);
+const LandingPage = ({
+  onGetStarted,
+  isFeaturesOpen: isFeaturesOpenProp,
+  onOpenFeatures,
+  onCloseFeatures,
+}) => {
+  const [internalOpen, setInternalOpen] = useState(false);
+  const isFeaturesOpen = isFeaturesOpenProp ?? internalOpen;
+  const openFeatures = onOpenFeatures ?? (() => setInternalOpen(true));
+  const closeFeatures = onCloseFeatures ?? (() => setInternalOpen(false));
 
   return (
     <div className="flex-1 overflow-y-auto flex flex-col relative">
@@ -167,13 +142,15 @@ const LandingPage = ({ onGetStarted }) => {
                   <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
                 </span>
               </button>
+
               <button
-                onClick={() => setShowFeatures(true)}
-                className="group px-6 py-4 glass hover:bg-slate-700/50 text-white font-semibold rounded-2xl transition-all duration-300 border border-slate-700/50 hover:border-orange-500/50 flex items-center justify-center gap-2"
+                onClick={openFeatures}
+                className="group px-8 py-4 bg-slate-800/60 hover:bg-slate-800 text-white font-semibold rounded-2xl border border-slate-700/70 hover:border-slate-600 transition-all duration-300 hover:scale-[1.02]"
               >
-                <Layers size={20} className="text-orange-400" />
-                See all features
-                <ChevronRight size={18} className="text-slate-400 group-hover:text-orange-400 group-hover:translate-x-0.5 transition-all" />
+                <span className="flex items-center justify-center gap-2">
+                  <LayoutGrid size={18} className="text-orange-400 group-hover:rotate-6 transition-transform" />
+                  See features
+                </span>
               </button>
             </div>
 
@@ -182,21 +159,18 @@ const LandingPage = ({ onGetStarted }) => {
               style={{ animationDelay: '0.35s' }}
             >
               {[
-                { icon: CheckCircle, text: 'Free to use' },
-                { icon: ShieldCheck, text: 'Google Sign-In' },
-                { icon: Lock, text: 'Your data stays yours' },
-              ].map((b, i) => {
-                const Icon = b.icon;
-                return (
-                  <div
-                    key={i}
-                    className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-800/60 border border-slate-700/50"
-                  >
-                    <Icon size={14} className="text-emerald-400" />
-                    <span className="text-slate-300">{b.text}</span>
-                  </div>
-                );
-              })}
+                { text: 'Free to use' },
+                { text: 'No credit card' },
+                { text: 'Instant access' },
+              ].map((b, i) => (
+                <div
+                  key={i}
+                  className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-800/60 border border-slate-700/50"
+                >
+                  <CheckCircle size={14} className="text-emerald-400" />
+                  <span className="text-slate-300">{b.text}</span>
+                </div>
+              ))}
             </div>
           </div>
 
@@ -204,296 +178,332 @@ const LandingPage = ({ onGetStarted }) => {
             className="lg:col-span-5 relative animate-fade-in-up animate-float-slow"
             style={{ animationDelay: '0.2s' }}
           >
-            <HeroIllustration />
+            <HeroChatPreview />
           </div>
         </div>
       </section>
 
-      {/* FEATURE GRID */}
-      <section className="relative z-10 px-4 sm:px-6 lg:px-8 py-16 border-t border-slate-800/50">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-12 animate-fade-in-up">
-            <h2 className="text-3xl sm:text-4xl font-bold text-white mb-3 tracking-tight">
+      {/* FOOTER */}
+      <footer className="relative z-10 mt-auto px-4 sm:px-6 lg:px-8 py-6 border-t border-slate-800/50">
+        <p className="text-center text-slate-500 text-sm">
+          © {new Date().getFullYear()} {APP_NAME}. Built with{' '}
+          <span aria-label="love" className="text-red-500">♥</span> for Java learners.
+        </p>
+      </footer>
+
+      {/* FEATURES MODAL */}
+      {isFeaturesOpen && (
+        <FeaturesModal onClose={closeFeatures} />
+      )}
+    </div>
+  );
+};
+
+const FeaturesModal = ({ onClose }) => {
+  const panelRef = useRef(null);
+  const closeBtnRef = useRef(null);
+
+  useEffect(() => {
+    const previouslyFocused = document.activeElement;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    // Initial focus on close button
+    closeBtnRef.current?.focus();
+
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+        return;
+      }
+      if (e.key !== 'Tab' || !panelRef.current) return;
+      const focusables = panelRef.current.querySelectorAll(
+        'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])'
+      );
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prevOverflow;
+      if (previouslyFocused && typeof previouslyFocused.focus === 'function') {
+        previouslyFocused.focus();
+      }
+    };
+  }, [onClose]);
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 animate-fade-in-up"
+      style={{ animationDuration: '0.2s' }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="features-modal-title"
+    >
+      {/* Backdrop */}
+      <div
+        className="absolute inset-0 bg-slate-950/80 backdrop-blur-md"
+        onClick={onClose}
+      />
+
+      {/* Panel */}
+      <div
+        ref={panelRef}
+        className="relative w-full max-w-5xl max-h-[90vh] overflow-hidden rounded-3xl border border-slate-700/60 bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 shadow-2xl shadow-orange-500/10"
+      >
+        {/* Decorative glow */}
+        <div className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 bg-orange-500/20 rounded-full blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 -right-24 w-72 h-72 bg-violet-500/20 rounded-full blur-3xl" />
+
+        {/* Header */}
+        <div className="relative flex items-start justify-between gap-4 px-6 sm:px-8 pt-6 sm:pt-8 pb-4 border-b border-slate-800/60">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-500/10 border border-orange-500/30 mb-3">
+              <Sparkles size={14} className="text-orange-400" />
+              <span className="text-orange-300 text-xs font-medium">What you get</span>
+            </div>
+            <h2
+              id="features-modal-title"
+              className="text-2xl sm:text-3xl font-bold text-white tracking-tight"
+            >
               Built for the way you actually learn
             </h2>
-            <p className="text-slate-400 max-w-2xl mx-auto">
+            <p className="mt-2 text-slate-400 text-sm sm:text-base max-w-2xl">
               Six specialist agents, each with a tight role. A supervisor picks the right
               one per question, so you always get a focused answer.
             </p>
           </div>
+          <button
+            ref={closeBtnRef}
+            onClick={onClose}
+            aria-label="Close"
+            className="shrink-0 w-10 h-10 rounded-xl bg-slate-800/70 hover:bg-slate-800 border border-slate-700/70 hover:border-slate-600 text-slate-300 hover:text-white flex items-center justify-center transition-all hover:rotate-90 duration-300"
+          >
+            <X size={18} />
+          </button>
+        </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        {/* Grid */}
+        <div className="relative px-6 sm:px-8 py-6 overflow-y-auto max-h-[calc(90vh-9rem)]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {features.map((f, i) => {
               const Icon = f.icon;
               return (
                 <div
                   key={i}
-                  className={`group relative overflow-hidden bg-gradient-to-br ${f.bg} border border-slate-700/50 rounded-2xl p-6 hover:border-slate-600 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-orange-500/5 animate-fade-in-up`}
-                  style={{ animationDelay: `${0.05 + i * 0.08}s` }}
+                  className={`group relative overflow-hidden bg-gradient-to-br ${f.bg} border border-slate-700/50 rounded-2xl p-5 hover:border-slate-600 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-orange-500/5 animate-fade-in-up`}
+                  style={{ animationDelay: `${i * 0.05}s` }}
                 >
                   <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-gradient-to-br from-white/[0.04] to-transparent pointer-events-none" />
-                  <div className="relative w-12 h-12 rounded-xl bg-slate-900/70 border border-slate-700/50 flex items-center justify-center mb-4 group-hover:scale-110 group-hover:-rotate-3 transition-transform duration-300">
-                    <Icon className={`${f.color} group-hover:scale-110 transition-transform`} size={22} />
+                  <div className="relative w-11 h-11 rounded-xl bg-slate-900/70 border border-slate-700/50 flex items-center justify-center mb-4 group-hover:scale-110 group-hover:-rotate-3 transition-transform duration-300">
+                    <Icon className={`${f.color}`} size={20} />
                   </div>
-                  <h3 className="relative text-white font-semibold text-lg mb-2">{f.title}</h3>
+                  <h3 className="relative text-white font-semibold text-base mb-1.5">{f.title}</h3>
                   <p className="relative text-slate-400 text-sm leading-relaxed">{f.description}</p>
                 </div>
               );
             })}
           </div>
         </div>
-      </section>
-
-      {/* FINAL CTA */}
-      <section className="relative z-10 px-4 sm:px-6 lg:px-8 py-16 border-t border-slate-800/50">
-        <div className="max-w-3xl mx-auto text-center animate-fade-in-up">
-          <h2 className="text-3xl sm:text-4xl font-bold text-white mb-4 tracking-tight">
-            Ready to level up your Java?
-          </h2>
-          <p className="text-slate-400 mb-8">
-            Free to use. Sign in with Google or email and start chatting in seconds.
-          </p>
-          <button
-            onClick={onGetStarted}
-            className="group inline-flex items-center gap-2 px-8 py-4 bg-gradient-to-r from-orange-500 to-amber-500 text-white font-semibold rounded-2xl shadow-xl shadow-orange-500/25 hover:shadow-orange-500/40 hover:scale-[1.03] transition-all duration-300 animate-pulse-glow"
-          >
-            Get started
-            <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
-          </button>
-        </div>
-      </section>
-
-      {/* FOOTER */}
-      <footer className="relative z-10 py-10 px-4 sm:px-6 lg:px-8 border-t border-slate-800/60">
-        <div className="max-w-6xl mx-auto grid sm:grid-cols-2 lg:grid-cols-4 gap-8">
-          <div>
-            <div className="flex items-center gap-3 mb-3">
-              <img
-                src="/logo.svg"
-                alt={`${APP_NAME} logo`}
-                width="32"
-                height="32"
-                className="rounded-lg shadow-lg shadow-orange-500/20"
-              />
-              <span className="text-white font-semibold">{APP_NAME}</span>
-            </div>
-            <p className="text-slate-500 text-sm leading-relaxed">{APP_TAGLINE}</p>
-          </div>
-
-          <div>
-            <h4 className="text-white font-semibold text-sm mb-3">Product</h4>
-            <ul className="space-y-2 text-sm">
-              <li>
-                <button
-                  onClick={onGetStarted}
-                  className="text-slate-400 hover:text-white transition-colors"
-                >
-                  Sign in
-                </button>
-              </li>
-              <li>
-                <button
-                  onClick={() => setShowFeatures(true)}
-                  className="text-slate-400 hover:text-white transition-colors"
-                >
-                  Features
-                </button>
-              </li>
-            </ul>
-          </div>
-
-          <div>
-            <h4 className="text-white font-semibold text-sm mb-3">Legal</h4>
-            <ul className="space-y-2 text-sm">
-              <li>
-                <a
-                  href="/privacy-policy.html"
-                  className="text-slate-400 hover:text-white transition-colors"
-                >
-                  Privacy Policy
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/terms-of-service.html"
-                  className="text-slate-400 hover:text-white transition-colors"
-                >
-                  Terms of Service
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          <div>
-            <h4 className="text-white font-semibold text-sm mb-3">Contact</h4>
-            <ul className="space-y-2 text-sm">
-              <li>
-                <a
-                  href={`mailto:${CONTACT_EMAIL}`}
-                  className="text-slate-400 hover:text-white transition-colors inline-flex items-center gap-2"
-                >
-                  <Mail size={14} /> {CONTACT_EMAIL}
-                </a>
-              </li>
-              <li>
-                <a
-                  href={GITHUB_URL}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                  className="text-slate-400 hover:text-white transition-colors inline-flex items-center gap-2"
-                >
-                  <GithubIcon size={14} /> GitHub
-                </a>
-              </li>
-              <li>
-                <a
-                  href={LINKEDIN_URL}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                  className="text-slate-400 hover:text-white transition-colors inline-flex items-center gap-2"
-                >
-                  <LinkedInIcon size={14} /> LinkedIn
-                </a>
-              </li>
-            </ul>
-          </div>
-        </div>
-
-        <div className="max-w-6xl mx-auto mt-8 pt-6 border-t border-slate-800/60 flex items-center justify-center gap-3 text-xs text-slate-500">
-          <p>© {new Date().getFullYear()} {APP_NAME}. Built with ❤️ for Java learners.</p>
-        </div>
-      </footer>
-
-      {/* Features panel */}
-      {showFeatures && (
-        <div className="fixed inset-0 z-50">
-          <div
-            className="absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity"
-            onClick={() => setShowFeatures(false)}
-          />
-          <div className="absolute right-0 top-0 h-full w-full sm:w-1/2 max-w-2xl bg-slate-900/95 backdrop-blur-xl border-l border-slate-700/50 shadow-2xl animate-slide-in-right overflow-y-auto">
-            <div className="sticky top-0 bg-slate-900/95 backdrop-blur-sm border-b border-slate-700/50 px-6 py-5 flex items-center justify-between">
-              <div>
-                <h2 className="text-2xl font-bold text-white">JavaMate features</h2>
-                <p className="text-slate-400 text-sm mt-1">
-                  Everything you need to master Java
-                </p>
-              </div>
-              <button
-                onClick={() => setShowFeatures(false)}
-                className="p-2 text-slate-400 hover:text-white hover:bg-slate-700/50 rounded-xl transition-all"
-                aria-label="Close"
-              >
-                <ChevronRight size={22} className="rotate-180" />
-              </button>
-            </div>
-            <div className="p-6 space-y-4">
-              {features.map((f, i) => {
-                const Icon = f.icon;
-                return (
-                  <div
-                    key={i}
-                    className={`bg-gradient-to-br ${f.bg} border border-slate-700/50 rounded-2xl p-5`}
-                  >
-                    <div className="flex items-start gap-4">
-                      <div className="w-12 h-12 rounded-xl bg-slate-800/80 flex items-center justify-center shrink-0">
-                        <Icon className={f.color} size={22} />
-                      </div>
-                      <div>
-                        <h3 className="text-white font-semibold text-lg mb-1">{f.title}</h3>
-                        <p className="text-slate-400 text-sm leading-relaxed">
-                          {f.description}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-              <button
-                onClick={() => {
-                  setShowFeatures(false);
-                  onGetStarted();
-                }}
-                className="w-full mt-2 px-8 py-4 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-semibold rounded-2xl transition-all shadow-xl shadow-orange-500/25 flex items-center justify-center gap-2 group"
-              >
-                Get started now
-                <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      </div>
     </div>
   );
 };
 
-const HeroIllustration = () => (
-  <div className="relative">
-    <div className="absolute inset-0 bg-gradient-to-r from-orange-500/20 to-amber-500/20 blur-3xl rounded-full" />
-    <svg viewBox="0 0 500 400" className="w-full h-auto relative z-10">
-      <defs>
-        <linearGradient id="heroGrad1" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#f97316" />
-          <stop offset="100%" stopColor="#f59e0b" />
-        </linearGradient>
-        <linearGradient id="heroGrad2" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#8b5cf6" />
-          <stop offset="100%" stopColor="#a855f7" />
-        </linearGradient>
-        <linearGradient id="heroGrad3" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#06b6d4" />
-          <stop offset="100%" stopColor="#0ea5e9" />
-        </linearGradient>
-      </defs>
+const CHAT_SCRIPT = [
+  { role: 'user', text: 'How do I use HashMap in Java?' },
+  {
+    role: 'agent',
+    text:
+      'A HashMap stores key→value pairs in O(1) average time. Quick example:',
+    code: `Map<String, Integer> ages = new HashMap<>();
+ages.put("Sanjay", 24);
+int age = ages.get("Sanjay"); // 24`,
+  },
+  { role: 'user', text: 'What if the key doesn’t exist?' },
+  {
+    role: 'agent',
+    text: 'Use getOrDefault to avoid nulls — cleaner than a null check.',
+    code: `int views = ages.getOrDefault("Unknown", 0);`,
+  },
+];
 
-      <rect x="80" y="50" width="340" height="280" rx="20" fill="#1e293b" stroke="#334155" strokeWidth="2" />
-      <rect x="80" y="50" width="340" height="50" rx="20" fill="#0f172a" />
-      <rect x="80" y="80" width="340" height="20" fill="#0f172a" />
-      <circle cx="110" cy="75" r="8" fill="#ef4444" />
-      <circle cx="135" cy="75" r="8" fill="#eab308" />
-      <circle cx="160" cy="75" r="8" fill="#22c55e" />
-      <text x="250" y="80" textAnchor="middle" fill="#94a3b8" fontSize="14" fontWeight="600">JavaMate</text>
+const TYPE_SPEED = 12;         // ms per character
+const PAUSE_BETWEEN = 1200;    // ms between messages
+const RESTART_DELAY = 3500;    // ms before restart
 
-      <rect x="200" y="120" width="200" height="40" rx="12" fill="url(#heroGrad1)" />
-      <text x="300" y="145" textAnchor="middle" fill="white" fontSize="12">How do I use HashMap?</text>
+const useTypewriter = () => {
+  const [messages, setMessages] = useState([]); // { role, text, code? }
+  const [typingIndex, setTypingIndex] = useState(0);
+  const [reducedMotion, setReducedMotion] = useState(false);
 
-      <rect x="100" y="175" width="240" height="70" rx="12" fill="#334155" />
-      <text x="120" y="200" fill="#e2e8f0" fontSize="11">HashMap stores key-value pairs.</text>
-      <text x="120" y="218" fill="#e2e8f0" fontSize="11">Here's an example:</text>
-      <rect x="110" y="228" width="180" height="12" rx="4" fill="#475569" />
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setReducedMotion(mq.matches);
+    update();
+    mq.addEventListener?.('change', update);
+    return () => mq.removeEventListener?.('change', update);
+  }, []);
 
-      <rect x="100" y="255" width="200" height="55" rx="8" fill="#0f172a" />
-      <text x="115" y="275" fill="#f97316" fontSize="10" fontFamily="monospace">Map&lt;String, Integer&gt;</text>
-      <text x="115" y="290" fill="#94a3b8" fontSize="10" fontFamily="monospace">  map = new HashMap&lt;&gt;();</text>
+  useEffect(() => {
+    let cancelled = false;
+    let timers = [];
 
-      <g transform="translate(430, 80)">
-        <rect x="0" y="10" width="35" height="40" rx="5" fill="url(#heroGrad1)" />
-        <ellipse cx="17.5" cy="10" rx="17.5" ry="5" fill="#fbbf24" />
-        <path d="M35 20 Q50 25 35 40" fill="none" stroke="url(#heroGrad1)" strokeWidth="4" />
-      </g>
+    const wait = (ms) =>
+      new Promise((resolve) => {
+        const t = setTimeout(resolve, ms);
+        timers.push(t);
+      });
 
-      <g transform="translate(35, 150)">
-        <circle cx="25" cy="25" r="25" fill="url(#heroGrad2)" opacity="0.85" />
-        <text x="25" y="32" textAnchor="middle" fill="white" fontSize="18" fontWeight="bold">J</text>
-      </g>
+    const run = async () => {
+      while (!cancelled) {
+        setMessages([]);
+        for (let i = 0; i < CHAT_SCRIPT.length; i++) {
+          if (cancelled) return;
+          const msg = CHAT_SCRIPT[i];
+          setTypingIndex(i);
 
-      <circle cx="450" cy="200" r="4" fill="#fbbf24">
-        <animate attributeName="opacity" values="1;0.3;1" dur="2s" repeatCount="indefinite" />
-      </circle>
-      <circle cx="60" cy="280" r="3" fill="#a855f7">
-        <animate attributeName="opacity" values="0.3;1;0.3" dur="2s" repeatCount="indefinite" />
-      </circle>
-      <circle cx="420" cy="300" r="5" fill="#06b6d4">
-        <animate attributeName="opacity" values="1;0.5;1" dur="3s" repeatCount="indefinite" />
-      </circle>
+          if (reducedMotion) {
+            setMessages((prev) => [...prev, msg]);
+            await wait(600);
+            continue;
+          }
 
-      <g transform="translate(400, 260)">
-        <circle cx="25" cy="25" r="22" fill="url(#heroGrad3)" opacity="0.85" />
-        <path d="M20 20 Q25 15 30 20 Q35 25 30 30 Q25 35 20 30 Q15 25 20 20" fill="none" stroke="white" strokeWidth="2" />
-        <path d="M22 25 L28 25" stroke="white" strokeWidth="1.5" />
-      </g>
-    </svg>
-  </div>
+          // Type characters
+          const full = msg.text;
+          setMessages((prev) => [...prev, { ...msg, text: '', code: undefined }]);
+          for (let c = 1; c <= full.length; c++) {
+            if (cancelled) return;
+            const slice = full.slice(0, c);
+            setMessages((prev) => {
+              const next = [...prev];
+              next[next.length - 1] = { ...msg, text: slice, code: undefined };
+              return next;
+            });
+            await wait(TYPE_SPEED);
+          }
+          // Reveal code (if any) after text
+          if (msg.code) {
+            await wait(250);
+            setMessages((prev) => {
+              const next = [...prev];
+              next[next.length - 1] = { ...msg };
+              return next;
+            });
+          }
+          await wait(PAUSE_BETWEEN);
+        }
+        await wait(RESTART_DELAY);
+      }
+    };
+
+    run();
+    return () => {
+      cancelled = true;
+      timers.forEach(clearTimeout);
+    };
+  }, [reducedMotion]);
+
+  return { messages, typingIndex };
+};
+
+const HeroChatPreview = () => {
+  const { messages } = useTypewriter();
+  const scrollRef = useRef(null);
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [messages]);
+
+  return (
+    <div className="relative">
+      {/* Glow */}
+      <div className="absolute -inset-6 bg-gradient-to-br from-orange-500/20 via-amber-500/10 to-violet-500/20 blur-3xl rounded-3xl pointer-events-none" />
+
+      <div
+        className="relative rounded-2xl overflow-hidden border border-slate-700/60 bg-slate-900/90 shadow-2xl shadow-orange-500/10"
+        aria-label="Animated preview of a JavaMate conversation"
+        role="img"
+      >
+        {/* Window chrome */}
+        <div className="flex items-center gap-2 px-4 py-3 bg-slate-950/80 border-b border-slate-800">
+          <span className="w-3 h-3 rounded-full bg-red-500/80" />
+          <span className="w-3 h-3 rounded-full bg-yellow-500/80" />
+          <span className="w-3 h-3 rounded-full bg-emerald-500/80" />
+          <div className="flex-1 text-center text-xs text-slate-400 font-medium">
+            JavaMate · Live demo
+          </div>
+          <div className="flex items-center gap-1 text-[10px] text-emerald-400">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            online
+          </div>
+        </div>
+
+        {/* Messages */}
+        <div
+          ref={scrollRef}
+          className="px-4 py-5 space-y-3 h-[380px] overflow-y-auto scroll-smooth"
+        >
+          {messages.map((m, i) => (
+            <ChatBubble key={i} role={m.role} text={m.text} code={m.code} />
+          ))}
+        </div>
+
+        {/* Input mock */}
+        <div className="px-4 py-3 border-t border-slate-800 bg-slate-950/60 flex items-center gap-3">
+          <div className="flex-1 px-3 py-2 rounded-xl bg-slate-800/60 border border-slate-700/60 text-slate-500 text-sm">
+            Ask anything about Java…
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center shadow-lg shadow-orange-500/30">
+            <ArrowRight size={18} className="text-white" />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const ChatBubble = ({ role, text, code }) => {
+  const isUser = role === 'user';
+  return (
+    <div className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
+      <div
+        className={`max-w-[85%] px-4 py-2.5 rounded-2xl text-sm leading-relaxed shadow-sm ${
+          isUser
+            ? 'bg-gradient-to-br from-orange-500 to-amber-500 text-white rounded-br-sm'
+            : 'bg-slate-800/80 text-slate-100 border border-slate-700/60 rounded-bl-sm'
+        }`}
+      >
+        <p className="whitespace-pre-wrap">
+          {text}
+          {!isUser && text && !code && <Caret />}
+          {isUser && text && <Caret />}
+        </p>
+        {code && (
+          <pre className="mt-2 px-3 py-2 rounded-lg bg-slate-950/80 border border-slate-800 text-[11px] text-orange-300 font-mono overflow-x-auto">
+            <code>{code}</code>
+          </pre>
+        )}
+      </div>
+    </div>
+  );
+};
+
+const Caret = () => (
+  <span className="inline-block w-[2px] h-[1em] align-[-2px] ml-0.5 bg-current animate-pulse" />
 );
 
 export default LandingPage;

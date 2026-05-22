@@ -1,8 +1,8 @@
-import { Book, LogIn, LogOut, User, Menu } from 'lucide-react';
+import { Book, LogIn, LogOut, User, Menu, LayoutGrid } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import BrandLogo from './BrandLogo';
 
-const Header = ({ onOpenAuth, onToggleKnowledgeBase, onToggleMobileMenu }) => {
+const Header = ({ onOpenAuth, onToggleKnowledgeBase, onToggleMobileMenu, onOpenFeatures }) => {
   const { isAuthenticated, user, logout } = useAuth();
 
   return (
@@ -58,14 +58,26 @@ const Header = ({ onOpenAuth, onToggleKnowledgeBase, onToggleMobileMenu }) => {
               </button>
             </div>
           ) : (
-            <button
-              onClick={onOpenAuth}
-              aria-label="Open sign in"
-              className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-medium rounded-xl transition-all shadow-lg shadow-orange-500/25"
-            >
-              <LogIn size={18} />
-              <span className="text-sm">Sign In</span>
-            </button>
+            <>
+              {onOpenFeatures && (
+                <button
+                  onClick={onOpenFeatures}
+                  aria-label="View features"
+                  className="hidden sm:flex items-center gap-2 px-3 py-2 text-slate-300 hover:text-white bg-slate-800/50 hover:bg-slate-700/50 border border-slate-700/50 hover:border-orange-500/30 rounded-xl transition-all"
+                >
+                  <LayoutGrid size={18} className="text-orange-400" />
+                  <span className="text-sm">Features</span>
+                </button>
+              )}
+              <button
+                onClick={onOpenAuth}
+                aria-label="Open sign in"
+                className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-medium rounded-xl transition-all shadow-lg shadow-orange-500/25"
+              >
+                <LogIn size={18} />
+                <span className="text-sm">Sign In</span>
+              </button>
+            </>
           )}
         </div>
       </div>

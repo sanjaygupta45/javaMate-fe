@@ -13,6 +13,7 @@ const AppContent = () => {
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isKnowledgeBaseOpen, setIsKnowledgeBaseOpen] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isFeaturesOpen, setIsFeaturesOpen] = useState(false);
   const { isAuthenticated, isLoading } = useAuth();
   const {
     sessionId,
@@ -84,6 +85,7 @@ const AppContent = () => {
           onOpenAuth={() => setIsAuthModalOpen(true)}
           onToggleKnowledgeBase={() => setIsKnowledgeBaseOpen(!isKnowledgeBaseOpen)}
           onToggleMobileMenu={() => setIsSidebarOpen(!isSidebarOpen)}
+          onOpenFeatures={() => setIsFeaturesOpen(true)}
         />
 
         {isAuthenticated ? (
@@ -110,7 +112,12 @@ const AppContent = () => {
             </div>
           </div>
         ) : (
-          <LandingPage onGetStarted={() => setIsAuthModalOpen(true)} />
+          <LandingPage
+            onGetStarted={() => setIsAuthModalOpen(true)}
+            isFeaturesOpen={isFeaturesOpen}
+            onOpenFeatures={() => setIsFeaturesOpen(true)}
+            onCloseFeatures={() => setIsFeaturesOpen(false)}
+          />
         )}
       </div>
 
